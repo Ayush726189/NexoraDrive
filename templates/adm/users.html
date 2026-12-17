@@ -1,0 +1,112 @@
+{% extends "adm/base.html" %}
+{% from "adm/_m.html" import pager with context %}
+{% block body %}
+<div class="panel" style="margin-bottom:16px">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <h1 style="margin:0;font-size:20px;font-weight:700">People Management</h1>
+      <p class="mu" style="margin:4px 0 0;font-size:13px">Every registered customer has a unique identity. Search by name, email, username or Customer ID.</p>
+    </div>
+    <div class="mu" style="font-size:13px"><b>{{ total }}</b> people</div>
+  </div>
+</div>
+
+<form class="panel" method="get" style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+  <label style="flex:1;min-width:180px">Search
+    <input name="q" value="{{ request.args.q or '' }}" placeholder="Name, email, username or NEX-…">
+  </label>
+  <label>Plan
+    <select name="plan">
+      <option value="">Any</option>
+      <option value="FREE" {% if request.args.plan=='FREE' %}selected{% endif %}>FREE</option>
+      <option value="PRO" {% if request.args.plan=='PRO' %}selected{% endif %}>PRO</option>
+    </select>
+  </label>
+  <label>Status
+    <select name="status">
+      <option value="">Any</option>
+      <option value="active" {% if request.args.status=='active' %}selected{% endif %}>Active</option>
+      <option value="suspended" {% if request.args.status=='suspended' %}selected{% endif %}>Suspended</option>
+      <option value="locked" {% if request.args.status=='locked' %}selected{% endif %}>Locked</option>
+    </select>
+  </label>
+  <label>Min GB used
+    <input name="min_gb" size="5" value="{{ request.args.min_gb or '' }}">
+  </label>
+  <label>Sort
+    <select name="sort">
+      <option value="newest" {% if request.args.sort=='newest' or not request.args.sort %}selected{% endif %}>Newest</option>
+      <option value="name" {% if request.args.sort=='name' %}selected{% endif %}>Name</option>
+      <option value="customer" {% if request.args.sort=='customer' %}selected{% endif %}>Customer ID</option>
+      <option value="usage" {% if request.args.sort=='usage' %}selected{% endif %}>Usage</option>
+      <option value="login" {% if request.args.sort=='login' %}selected{% endif %}>Last active</option>
+    </select>
+  </label>
+  <button type="submit">Filter</button>
+</form>
+
+<div class="panel tw">
+  <table>
+    <thead>
+      <tr>
+        <th>Person</th>
+        <th>Customer ID</th>
+        <th>Plan</th>
+        <th>Storage</th>
+        <th>Files / Folders</th>
+        <th>Status</th>
+        <th>Registered</th>
+        <th>Last active</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>
+          <a href="{{ url_for('admin.user_detail', uid=r.id) }}" style="display:flex;align-items:center;gap:10px">
+            <span style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0">
+              {{ (r.full_name or r.username or '?')[0]|upper }}
+            </span>
+            <span>
+              <u style="font-weight:600">{{ r.full_name or r.username }}</u><br>
+              <span class="mu" style="font-size:12px">@{{ r.username }} · {{ r.email }}</span>
+            </span>
+          </a>
+        </td>
+        <td><code style="font-size:12px">{{ r.customer_id or '—' }}</code></td>
+        <td><span class="pill" style="background:{% if r.plan=='PRO' %}color-mix(in srgb,var(--ac2) 22%,transparent){% else %}var(--pn2){% endif %}">{{ r.plan }}</span></td>
+        <td>{{ fmt(r.used) }} / {{ 'Unlimited' if r.eq >= GBX else fmt(r.eq) }}</td>
+        <td class="mu">{{ r.file_count or 0 }} / {{ r.folder_count or 0 }}</td>
+        <td>
+          {% if r.status == 'active' %}<span style="color:var(--ok)">Active</span>
+          {% elif r.status == 'suspended' %}<span style="color:var(--warn)">Suspended</span>
+          {% else %}<span style="color:var(--danger)">{{ r.status|capitalize }}</span>{% endif %}
+        </td>
+        <td class="mu" style="font-size:12px">{{ (r.created or '')[:10] }}</td>
+        <td class="mu" style="font-size:12px">{{ (r.last_active or r.last_login or '—')[:16] }}</td>
+        <td><a class="o" href="{{ url_for('admin.user_detail', uid=r.id) }}">View</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="empty">No people match your filters.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {{ pager(page, pages) }}
+</div>
+
+<form method="post" action="{{ url_for('admin.user_create') }}" class="panel">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <b style="display:block;margin-bottom:10px">Create new person</b>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+    <input name="full_name" placeholder="Full name">
+    <input name="username" placeholder="username" required>
+    <input name="email" type="email" placeholder="email" required>
+    <input name="phone" placeholder="Phone (optional)">
+    <input name="password" placeholder="temporary password" required>
+    <select name="plan"><option>FREE</option><option>PRO</option></select>
+    <button type="submit">Create person</button>
+  </div>
+  <p class="mu" style="margin:8px 0 0;font-size:12px">A unique Customer ID (NEX-…) is assigned automatically. The person must change the temporary password on first login.</p>
+</form>
+{% endblock %}

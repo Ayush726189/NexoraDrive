@@ -1,0 +1,6 @@
+<div class="card" style="text-align:center"><img class="qr" src="/pay/qr?v={{ (S2 or S).pay_qr[:8] }}" alt="UPI payment QR code" width="260" height="260">
+<p class="muted" style="margin:var(--s3) 0 var(--s2)">Scan with any UPI app</p>
+<div class="copyrow" style="margin-bottom:var(--s2)"><span><span class="muted" style="font-size:12px">UPI ID</span><br><b>{{ (S2 or S).pay_upi_id }}</b></span><button type="button" class="btn btn-secondary btn-sm" data-copy="{{ (S2 or S).pay_upi_id }}" data-label="UPI ID">Copy UPI ID</button></div>
+<div class="copyrow" style="margin-bottom:var(--s2)"><span><span class="muted" style="font-size:12px">Amount to pay</span><br><b>{{ format_amount(amount) if format_amount is defined else (currency_symbol() ~ amount) }}</b></span><button type="button" class="btn btn-secondary btn-sm" data-copy="{{ amount }}" data-label="Amount">Copy Amount</button></div>
+<div class="copyrow"><span><span class="muted" style="font-size:12px">Receiver</span><br><b>{{ (S2 or S).pay_receiver }}</b></span></div>
+{% if upi %}<a class="btn btn-primary camera-only" style="margin-top:var(--s3);justify-content:center" href="{{ upi }}">Open UPI app</a>{% endif %}</div>

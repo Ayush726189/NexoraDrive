@@ -1,0 +1,87 @@
+{% extends "adm/base.html" %}{% block body %}
+<div class="row" style="margin-bottom:16px"><h2 style="margin:0">Plan Builder</h2><span class="sp"></span>
+<span class="pill">{{ stats.total }} plans</span>
+<span class="pill">{{ stats.published }} published</span>
+<span class="pill">{{ stats.draft }} draft</span>
+<span class="pill">{{ stats.subs }} active subs</span>
+</div>
+<p class="mu">Create and manage subscription plans. Published plans appear automatically on the public pricing page. Core FREE and PRO plans cannot be archived. Changing storage does not delete user files.</p>
+
+<details class="panel" style="margin-bottom:16px" open><summary><b>Create new plan</b></summary>
+<form method="post" class="panel" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="create">
+<div class="row" style="flex-wrap:wrap;gap:10px">
+<label>Name *<br><input name="name" required maxlength="60" placeholder="e.g. Gold"></label>
+<label>Code (optional)<br><input name="code" maxlength="20" placeholder="GOLD" pattern="[A-Za-z0-9_]*"></label>
+<label>Price<br><input name="price" value="0" maxlength="20"></label>
+<label>Original price<br><input name="original_price" maxlength="20" placeholder="optional"></label>
+<label>Storage GB *<br><input name="storage_gb" type="number" min="1" max="100000" value="50" required></label>
+<label>Billing note<br><input name="billing" maxlength="40" placeholder="e.g. Lifetime / Monthly"></label>
+<label>Billing period<br><select name="billing_period">
+<option value="lifetime">Lifetime</option>
+<option value="monthly" selected>Monthly</option>
+<option value="quarterly">Quarterly</option>
+<option value="half_yearly">Half-yearly</option>
+<option value="yearly">Yearly</option>
+<option value="custom">Custom</option>
+</select></label>
+<label>Duration (days)<br><input name="duration_days" type="number" min="0" value="30" title="0 = lifetime"></label>
+<label>Currency code<br><input name="currency_code" value="INR" maxlength="8"></label>
+<label>Badge<br><input name="badge" maxlength="30" placeholder="Popular"></label>
+<label>Color<br><input name="color" type="color" value="#2f6bff"></label>
+<label>Sort order<br><input name="sort_order" type="number" value="20"></label>
+<label>Status<br><select name="status"><option value="published">Published</option><option value="draft">Draft</option></select></label>
+<label>Max file MB<br><input name="max_file_mb" type="number" min="1" placeholder="optional"></label>
+<label>Upload workers<br><input name="upload_workers" type="number" min="1" max="8" placeholder="default"></label>
+<label>Download workers<br><input name="download_workers" type="number" min="1" max="8" placeholder="default"></label>
+<label>Trial days<br><input name="trial_days" type="number" min="0" value="0"></label>
+</div>
+<label style="display:block;margin-top:8px">Description<br><input name="description" style="width:100%" maxlength="300"></label>
+<label style="display:block;margin-top:8px">Features (one per line)<br><textarea name="features" rows="5" style="width:100%"></textarea></label>
+<label style="display:block;margin-top:8px">Button label<br><input name="button" value="Get started" maxlength="40"></label>
+<label><input type="checkbox" name="available" checked> Available for signup</label>
+<label><input type="checkbox" name="featured"> Featured / recommended</label>
+<button style="margin-top:10px">Create plan</button>
+</form></details>
+
+{% for p in plans %}
+<form method="post" class="panel" style="margin-bottom:12px;border-left:4px solid {{ p.color or '#2f6bff' }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="code" value="{{ p.code }}">
+<div class="row"><b>{{ p.name }}</b> <span class="pill">{{ p.code }}</span>
+{% if p.featured %}<span class="pill" style="background:#14532d">featured</span>{% endif %}
+<span class="pill">{{ p.status or 'published' }}</span>
+{% if p.available %}<span class="pill" style="background:#14532d">available</span>{% else %}<span class="pill">unavailable</span>{% endif %}
+<span class="sp"></span>
+<button name="action" value="duplicate" class="o">Duplicate</button>
+{% if p.code not in ('FREE','PRO') %}<button name="action" value="archive" class="d" data-confirm="Archive plan {{ p.code }}?">Archive</button>{% endif %}
+</div>
+<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:8px">
+<label>Name<br><input name="name" value="{{ p.name }}" maxlength="60"></label>
+<label>Price<br><input name="price" value="{{ p.price }}" maxlength="20"></label>
+<label>Original price<br><input name="original_price" value="{{ p.original_price or '' }}" maxlength="20"></label>
+<label>Storage GB<br><input name="storage_gb" type="number" min="1" value="{{ p.storage_gb }}"></label>
+<label>Billing<br><input name="billing" value="{{ p.billing or '' }}" maxlength="40"></label>
+<label>Billing period<br><select name="billing_period">
+{% set bp = p.billing_period or 'custom' %}
+{% for opt in ['lifetime','monthly','quarterly','half_yearly','yearly','custom'] %}
+<option value="{{ opt }}" {{ 'selected' if bp==opt }}>{{ opt }}</option>
+{% endfor %}
+</select></label>
+<label>Duration days<br><input name="duration_days" type="number" min="0" value="{{ p.duration_days if p.duration_days is not none else 30 }}"></label>
+<label>Currency<br><input name="currency_code" value="{{ p.currency_code or 'INR' }}" maxlength="8"></label>
+<label>Badge<br><input name="badge" value="{{ p.badge or '' }}" maxlength="30"></label>
+<label>Color<br><input name="color" type="color" value="{{ p.color or '#2f6bff' }}"></label>
+<label>Sort<br><input name="sort_order" type="number" value="{{ p.sort_order or 0 }}"></label>
+<label>Status<br><select name="status">{% for s in ('published','draft','archived') %}<option value="{{ s }}" {{ 'selected' if (p.status or 'published')==s }}>{{ s }}</option>{% endfor %}</select></label>
+<label>Max file MB<br><input name="max_file_mb" type="number" value="{{ p.max_file_mb or '' }}"></label>
+<label>Up workers<br><input name="upload_workers" type="number" value="{{ p.upload_workers or '' }}"></label>
+<label>Down workers<br><input name="download_workers" type="number" value="{{ p.download_workers or '' }}"></label>
+<label>Trial days<br><input name="trial_days" type="number" value="{{ p.trial_days or 0 }}"></label>
+<label>Button<br><input name="button" value="{{ p.button }}" maxlength="40"></label>
+</div>
+<label style="display:block;margin-top:8px">Description<br><input name="description" value="{{ p.description or '' }}" style="width:100%"></label>
+<label style="display:block;margin-top:8px">Features (one per line)<br><textarea name="features" rows="4" style="width:100%">{{ p.features or '' }}</textarea></label>
+<label><input type="checkbox" name="available" {{ 'checked' if p.available }}> Available</label>
+<label><input type="checkbox" name="featured" {{ 'checked' if p.featured }}> Featured</label>
+<button name="action" value="save" style="margin-top:8px">Save {{ p.code }}</button>
+</form>
+{% endfor %}
+{% endblock %}

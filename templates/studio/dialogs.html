@@ -1,0 +1,19 @@
+<dialog class="sheet" id="file-info">
+  <header class="flexh"><h3>File details</h3><button class="icon-btn" data-close aria-label="Close">{{ ic("x") }}</button></header>
+  <p class="respond" role="status"></p>
+  <div id="info-box" hidden>
+    <h2 id="info-name"></h2>
+    <dl><dt>Size</dt><dd id="info-size"></dd><dt>Uploaded</dt><dd id="info-created"></dd><dt>Modified</dt><dd id="info-modified"></dd><dt>Location</dt><dd><a id="info-path"></a></dd></dl>
+    <div class="flexh"><b>Collections</b><button class="btn btn-secondary btn-sm" id="info-add">{{ ic("plus") }}Add</button></div>
+    <div id="memberships"></div>
+    <form id="note-form"><label for="memo">Private note</label>
+    <textarea id="memo" class="input" rows="4" maxlength="2000" placeholder="Add context you can search for later"></textarea>
+    <div class="flexh"><a class="btn btn-secondary" id="info-dl">{{ ic("download") }}Download</a><button class="btn btn-primary">Save note</button></div></form>
+  </div>
+</dialog>
+<dialog class="sheet" id="set-picker">
+ <header class="flexh"><h3>Add to collection</h3><button class="icon-btn" data-close aria-label="Close">{{ ic('x') }}</button></header>
+ <form id="set-form"><p class="muted" id="selected-count"></p><label for="choose-set">Your collections</label><select id="choose-set" class="input" name="cid"></select>
+ <label for="new-set">Or create a collection</label><input id="new-set" class="input" name="new" maxlength="60" placeholder="New collection name">
+ <p role="status" class="respond"></p><button class="btn btn-primary">{{ ic('check') }}Add files</button></form>
+</dialog>

@@ -1,0 +1,97 @@
+{% extends "adm/base.html" %}
+{% block body %}
+<div class="panel" style="margin-bottom:16px">
+  <h1 style="margin:0;font-size:20px;font-weight:700">Website Media Studio</h1>
+  <p class="mu" style="margin:6px 0 0;font-size:13px">Upload and manage homepage background videos. Videos are stored on this server (not third-party storage). Always muted for autoplay policy. Publish site settings after changes to go live.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" class="media-grid">
+  <div class="panel">
+    <b style="display:block;margin-bottom:12px">Upload background video</b>
+    <form method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="action" value="upload">
+      <label style="display:block;margin-bottom:8px">Title
+        <input name="title" placeholder="Hero background" style="width:100%">
+      </label>
+      <label style="display:block;margin-bottom:8px">Description
+        <input name="description" placeholder="Optional" style="width:100%">
+      </label>
+      <label style="display:block;margin-bottom:8px">Video file (MP4 or WebM, max 80 MB)
+        <input type="file" name="video" accept="video/mp4,video/webm" required>
+      </label>
+      <label style="display:block;margin-bottom:8px">Poster / thumbnail (optional image)
+        <input type="file" name="poster" accept="image/*">
+      </label>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="desktop" value="1" checked> Desktop</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="mobile" value="1"> Mobile (off by default for performance)</label>
+      <button type="submit">Upload as draft</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <b style="display:block;margin-bottom:12px">Display settings (draft)</b>
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="action" value="settings">
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+        <input type="checkbox" name="bg_video_enabled" value="1" {% if D.bg_video_enabled=='1' %}checked{% endif %}> Enable background video
+      </label>
+      <label style="display:block;margin-bottom:8px">Video opacity (0–1)
+        <input name="bg_video_opacity" value="{{ D.bg_video_opacity or '0.35' }}" style="width:100%">
+      </label>
+      <label style="display:block;margin-bottom:8px">Overlay color
+        <input type="color" name="bg_video_overlay" value="{{ D.bg_video_overlay or '#050a1c' }}">
+      </label>
+      <label style="display:block;margin-bottom:8px">Overlay opacity (0–1)
+        <input name="bg_video_overlay_opacity" value="{{ D.bg_video_overlay_opacity or '0.55' }}" style="width:100%">
+      </label>
+      <label style="display:block;margin-bottom:8px">Blur (px)
+        <input name="bg_video_blur" value="{{ D.bg_video_blur or '0' }}" style="width:100%">
+      </label>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0">
+        <input type="checkbox" name="bg_video_mobile" value="1" {% if D.bg_video_mobile=='1' %}checked{% endif %}> Play on mobile
+      </label>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0">
+        <input type="checkbox" name="bg_video_loop" value="1" {% if D.bg_video_loop!='0' %}checked{% endif %}> Loop
+      </label>
+      <p class="mu" style="font-size:12px">Playback is always muted (browser autoplay rules).</p>
+      <button type="submit">Save display settings to draft</button>
+    </form>
+    <form method="post" style="margin-top:10px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="action" value="disable">
+      <button type="submit" class="o">Disable all background videos</button>
+    </form>
+  </div>
+</div>
+
+<style>@media(max-width:900px){.media-grid{grid-template-columns:1fr!important}}</style>
+
+<div class="panel tw" style="margin-top:16px">
+  <b style="display:block;margin-bottom:10px">Media library</b>
+  <table>
+    <tr><th>Title</th><th>Status</th><th>Active</th><th>Desktop/Mobile</th><th>Size</th><th>Preview</th><th>Actions</th></tr>
+    {% for v in videos %}
+    <tr>
+      <td><b>{{ v.title }}</b><br><span class="mu" style="font-size:12px">{{ v.description or '' }}</span></td>
+      <td>{{ v.status }}</td>
+      <td>{% if v.is_active %}<span style="color:var(--ok)">Yes</span>{% else %}—{% endif %}</td>
+      <td class="mu">{{ 'D' if v.desktop else '' }}{{ ' M' if v.mobile else '' }}</td>
+      <td class="mu">{{ '%.1f MB'|format((v.size or 0)/1048576) }}</td>
+      <td>
+        <video src="{{ url_for('admin.media_video_admin', name=v.media_path) }}" style="max-width:160px;max-height:90px;border-radius:8px" muted playsinline controls preload="metadata"></video>
+      </td>
+      <td>
+        {% if not v.is_active %}
+        <form class="i" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="activate"><input type="hidden" name="id" value="{{ v.id }}"><button type="submit">Activate</button></form>
+        {% endif %}
+        <form class="i" method="post" data-confirm="Delete this video file permanently?"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ v.id }}"><button type="submit" class="danger">Delete</button></form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="empty">No videos uploaded yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

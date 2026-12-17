@@ -1,0 +1,1 @@
+{% extends "adm/base.html" %}{% block body %}<div class="panel tw"><table><tr><th>Folder</th><th>Owner</th><th>Files</th><th>Created</th></tr>{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.username }}</td><td>{{ r.n }}</td><td>{{ r.created }}</td></tr>{% else %}<tr><td colspan="4" class="empty">No folders.</td></tr>{% endfor %}</table></div>{% endblock %}

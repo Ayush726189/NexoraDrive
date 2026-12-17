@@ -1,0 +1,95 @@
+{% extends "adm/base.html" %}
+{% block body %}
+<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:var(--s4)">
+  <div>
+    <h2>Website Advertising & Promotion</h2>
+    <p class="muted">Manage homepage ads, banners, videos and promotional downloads. Only published ads within schedule appear publicly.</p>
+  </div>
+</div>
+
+<div class="grid g2" style="align-items:start">
+  <div class="card">
+    <h3>{{ 'Edit advertisement' if edit else 'Create advertisement' }}</h3>
+    <form method="post" enctype="multipart/form-data" style="margin-top:var(--s4)">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+      <label class="f">Title *</label>
+      <input class="input" name="title" required maxlength="200" value="{{ edit.title if edit else '' }}">
+      <div class="grid g2" style="margin-top:var(--s3)">
+        <label class="f">Type
+          <select class="input" name="ad_type">
+            {% for t in types %}<option value="{{ t }}" {{ 'selected' if edit and edit.ad_type==t }}>{{ t }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="f">Placement
+          <select class="input" name="placement">
+            {% for p in placements %}<option value="{{ p }}" {{ 'selected' if edit and edit.placement==p }}>{{ p }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <label class="f" style="margin-top:var(--s3)">Description</label>
+      <textarea class="input" name="body" rows="3" maxlength="2000">{{ edit.body if edit else '' }}</textarea>
+      <div class="grid g2" style="margin-top:var(--s3)">
+        <label class="f">CTA text<input class="input" name="cta_text" maxlength="80" value="{{ edit.cta_text if edit else '' }}"></label>
+        <label class="f">CTA / link URL<input class="input" name="cta_url" maxlength="500" placeholder="https://…" value="{{ edit.cta_url if edit else '' }}"></label>
+      </div>
+      <div class="grid g2" style="margin-top:var(--s3)">
+        <label class="f">Status
+          <select class="input" name="status">
+            {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if edit and edit.status==s }}>{{ s }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="f">Sort order<input class="input" type="number" name="sort_order" value="{{ edit.sort_order if edit else 0 }}"></label>
+      </div>
+      <div class="grid g2" style="margin-top:var(--s3)">
+        <label class="f">Start (UTC YYYY-MM-DD HH:MM:SS)<input class="input" name="start_at" placeholder="optional" value="{{ edit.start_at if edit else '' }}"></label>
+        <label class="f">End (UTC)<input class="input" name="end_at" placeholder="optional" value="{{ edit.end_at if edit else '' }}"></label>
+      </div>
+      <div class="row" style="margin-top:var(--s3)">
+        <label class="row"><input type="checkbox" name="desktop" value="1" {{ 'checked' if not edit or edit.desktop }}> Desktop</label>
+        <label class="row"><input type="checkbox" name="mobile" value="1" {{ 'checked' if not edit or edit.mobile }}> Mobile</label>
+      </div>
+      <label class="f" style="margin-top:var(--s3)">Image / video file (for image, banner, card, video)</label>
+      <input class="input" type="file" name="media" accept="image/*,video/mp4,video/webm">
+      <label class="f" style="margin-top:var(--s3)">Video poster (optional)</label>
+      <input class="input" type="file" name="poster" accept="image/*">
+      <label class="f" style="margin-top:var(--s3)">Downloadable file (for type=download)</label>
+      <input class="input" type="file" name="file">
+      <div class="row" style="margin-top:var(--s5);gap:8px">
+        <button class="btn btn-primary" type="submit">{{ 'Update' if edit else 'Create' }}</button>
+        {% if edit %}<a class="btn btn-secondary" href="{{ url_for('admin.ads_manager') }}">Cancel edit</a>{% endif %}
+      </div>
+    </form>
+  </div>
+
+  <div class="card" style="overflow-x:auto">
+    <h3>All advertisements</h3>
+    {% if ads %}
+    <table class="table" style="margin-top:var(--s3)">
+      <thead><tr><th>Title</th><th>Type</th><th>Placement</th><th>Status</th><th>Stats</th><th></th></tr></thead>
+      <tbody>
+      {% for a in ads %}
+      <tr>
+        <td><b>{{ a.title }}</b></td>
+        <td>{{ a.ad_type }}</td>
+        <td>{{ a.placement }}</td>
+        <td><span class="badge">{{ a.status }}</span></td>
+        <td style="font-size:12px">{{ a.impressions }} imp · {{ a.clicks }} clk · {{ a.downloads }} dl</td>
+        <td class="row" style="gap:6px">
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.ads_manager', edit=a.id) }}">Edit</a>
+          <form method="post" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="status"><input type="hidden" name="id" value="{{ a.id }}">
+            {% if a.status!='published' %}<button class="btn btn-primary btn-sm" name="status" value="published">Publish</button>{% endif %}
+            {% if a.status=='published' %}<button class="btn btn-secondary btn-sm" name="status" value="paused">Pause</button>{% endif %}
+          </form>
+          <form method="post" data-confirm="Delete this ad and its media?" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn btn-danger btn-sm">Delete</button></form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted" style="margin-top:var(--s4)">No advertisements yet. Create one on the left.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

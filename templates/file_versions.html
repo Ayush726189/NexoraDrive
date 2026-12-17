@@ -1,0 +1,39 @@
+{% extends "pro_app.html" if user_is_pro else "app.html" %}
+{% block body %}
+<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:var(--s4)">
+  <div>
+    <h2>Version history</h2>
+    <p class="muted">{{ file.name }} · previous versions are stored on disk</p>
+  </div>
+  <a class="btn btn-secondary" href="/files">Back</a>
+</div>
+
+{% if versions %}
+<div class="card" style="overflow-x:auto">
+<table class="table">
+<thead><tr><th>Version</th><th>Size</th><th>Saved</th><th></th></tr></thead>
+<tbody>
+{% for v in versions %}
+<tr>
+  <td><b>v{{ v.version }}</b></td>
+  <td>{{ fmt(v.size) }}</td>
+  <td>{{ v.created }}</td>
+  <td class="row" style="gap:8px">
+    <a class="btn btn-secondary btn-sm" href="/file/{{ file.id }}/version/{{ v.id }}/download">Download</a>
+    <form method="post" action="/file/{{ file.id }}/version/{{ v.id }}/restore" data-confirm="Restore this version? Current file will be saved as a new version first.">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn btn-primary btn-sm">Restore</button>
+    </form>
+  </td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<div class="card empty">
+  <h3>No previous versions</h3>
+  <p class="muted">Versions are created when a Pro user replaces a file (re-upload with the same name into the same place). Older versions are kept on disk and count toward your storage.</p>
+</div>
+{% endif %}
+{% endblock %}

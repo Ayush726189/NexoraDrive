@@ -1,0 +1,3 @@
+{% macro bars(data) %}{% set m=(data|map(attribute=1)|max) if data else 0 %}<div class="bars" role="img" aria-label="bar chart">{% for l,v in data %}<div title="{{ l }}: {{ v|round|int }}"><i style="height:{{ (v*100/m)|int if m else 0 }}%"></i></div>{% endfor %}</div>{% endmacro %}
+{% macro pager(page,pages) %}<p class="mu">Page {{ page }} of {{ pages }} {% if page>1 %}<a class="b" href="{{ pg_url(page-1) }}">Prev</a>{% endif %} {% if page<pages %}<a class="b" href="{{ pg_url(page+1) }}">Next</a>{% endif %}</p>{% endmacro %}
+{% macro csrf_in() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}

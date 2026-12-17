@@ -1,0 +1,14 @@
+.venv
+venv
+.env*
+.git
+data
+storage
+backups
+*.db*
+*.key
+*.sqlite*
+__pycache__
+desktop-client
+tests*.py
+*.bat

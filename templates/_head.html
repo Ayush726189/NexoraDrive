@@ -1,0 +1,11 @@
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf" content="{{ csrf }}">
+<title>{% block title %}{{ S.seo_title or S.site_name }}{% endblock %}</title><meta name="description" content="{{ S.seo_desc }}"><meta name="keywords" content="{{ S.seo_keywords }}"><meta property="og:title" content="{{ S.seo_title or S.site_name }}"><meta property="og:description" content="{{ S.seo_desc }}">
+<link rel="icon" href="{{ '/brand/' ~ S.favicon if S.favicon else '/static/mark.svg' }}"><link rel="preload" href="/static/fonts/DMSans_700Bold.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="/static/nexora.css?v={{ S.settings_version }}">{% if S.pwa_enabled=='1' %}<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/pwa-icon/192.png"><meta name="theme-color" content="{{ S.pwa_theme }}"><meta name="mobile-web-app-capable" content="yes">{% endif %}
+<style>:root{--primary:{{ S.primary }};--secondary:{{ S.secondary }};{% if S.theme=='dark' %}--bg:{{ S.bg }};{% endif %}--radius:{{ S.radius }}px;--sec:{{ S.spacing }}px;--btn-r:{{ S.btn_radius }}px;--fs:{{ S.font_size }}px;--font:{{ fontcss }};{% if S.header_bg %}--hdr:{{ S.header_bg }};{% endif %}{% if S.cta_color %}--cta:{{ S.cta_color }};{% endif %}}</style>
+<script src="/static/app.js?v=3-{{ S.settings_version }}" defer></script><script src="/static/fx.js?v={{ S.settings_version }}" defer></script>
+
+<link rel="stylesheet" href="/static/drive.css?v=2-{{ S.settings_version }}">
+<script defer src="/static/drive.js?v=3"></script>
+
+<link rel="stylesheet" href="/static/studio/studio.css?v=3">
+<script src="/static/studio/studio.js?v=3" defer></script>

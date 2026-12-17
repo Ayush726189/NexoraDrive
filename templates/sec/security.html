@@ -1,0 +1,11 @@
+<div class="eyebrow">{{ S.nav_security or 'Security' }}</div>
+<h2 class="reveal">{{ s.title or S.title_security or 'Security and privacy by design' }}</h2>
+<div class="grid g3" style="margin-top:var(--s6)">
+{% for f in cards(s.body or S.security or 'HTTP-only sessions|Secure, HTTP-only cookies with CSRF protection.\nOwnership checks|Every file and folder is bound to a single user ID.\nLocal disk only|User data is written to private server storage, never public web roots.\nPassword hashing|Passwords are hashed; never stored or logged in plain text.\nRate limits|Login and sensitive actions are rate-limited.\nAudit logging|Important admin actions are recorded in an append-only audit log.','shield') %}
+<div class="card fcard reveal" style="--i:{{ loop.index0 }}">
+  <div class="fic">{{ ic(f.icon or 'shield','ic-lg') }}</div>
+  <h3>{{ f.title }}</h3>
+  <p>{{ f.desc }}</p>
+</div>
+{% endfor %}
+</div>

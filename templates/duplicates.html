@@ -1,0 +1,31 @@
+{% extends "pro_app.html" %}
+{% block body %}
+<div class="row" style="margin-bottom:var(--s4)">
+  <div>
+    <h2 style="margin:0">Duplicate file finder</h2>
+    <p class="muted" style="margin:6px 0 0">Groups by SHA-256 checksum when available, otherwise by size + name. Nothing is deleted automatically.</p>
+  </div>
+  <span class="sp"></span>
+  <span class="badge pro-badge">PRO</span>
+</div>
+
+{% if not groups %}
+<div class="card empty"><p class="muted">No duplicate groups found among your recent files.</p></div>
+{% else %}
+{% for g in groups %}
+<div class="card" style="margin-bottom:var(--s3)">
+  <div class="row"><b>{{ g|length }} copies</b><span class="sp"></span><span class="muted">{{ fmt(g[0].size) }} each</span></div>
+  <ul style="list-style:none;padding:0;margin:var(--s3) 0 0">
+    {% for f in g %}
+    <li style="padding:8px 0;border-bottom:1px solid var(--bd,rgba(255,255,255,.08));display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <span style="flex:1;min-width:160px">{{ f.name }}</span>
+      <span class="muted">{{ f.uploaded[:16] if f.uploaded else '' }}</span>
+      <a class="btn btn-secondary btn-sm" href="/files?folder={{ f.folder_id or '' }}">Open folder</a>
+      <a class="btn btn-secondary btn-sm" href="/file/{{ f.id }}/download">Download</a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

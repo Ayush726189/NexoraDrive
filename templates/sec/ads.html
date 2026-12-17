@@ -1,0 +1,38 @@
+{# Renders published ads for a placement. Expects: placement, ads_by #}
+{% set items = (ads_by or {}).get(placement, []) %}
+{% if items %}
+<section class="s ad-section" data-placement="{{ placement }}" style="padding:var(--s5) 0">
+  <div class="container">
+    <div class="grid g{{ [items|length, 3]|min }}" style="gap:var(--s4)">
+    {% for ad in items[:6] %}
+      <div class="card ad-card reveal" data-ad="{{ ad.id }}" style="--i:{{ loop.index0 }}">
+        {% if ad.ad_type in ('image','banner','card') and ad.media_path %}
+          <a href="/ad/{{ ad.id }}/click" rel="noopener sponsored">
+            <img src="/ad/media/{{ ad.media_path }}" alt="{{ ad.title }}" loading="lazy" style="width:100%;border-radius:12px;display:block">
+          </a>
+        {% elif ad.ad_type == 'video' and ad.media_path %}
+          <video controls preload="none" playsinline
+            {% if ad.poster_path %}poster="/ad/media/{{ ad.poster_path }}"{% endif %}
+            style="width:100%;border-radius:12px;background:#000"
+            data-ad-video="{{ ad.id }}">
+            <source src="/ad/media/{{ ad.media_path }}">
+          </video>
+        {% endif %}
+        <div style="margin-top:var(--s3)">
+          <b>{{ ad.title }}</b>
+          {% if ad.body %}<p class="muted" style="margin-top:6px;font-size:14px">{{ ad.body }}</p>{% endif %}
+          <div class="row" style="margin-top:var(--s3);gap:8px">
+            {% if ad.cta_url or ad.ad_type == 'link' %}
+              <a class="btn btn-primary btn-sm" href="/ad/{{ ad.id }}/click" rel="noopener sponsored">{{ ad.cta_text or 'Learn more' }}</a>
+            {% endif %}
+            {% if ad.ad_type == 'download' and ad.file_path %}
+              <a class="btn btn-secondary btn-sm" href="/ad/{{ ad.id }}/download">{{ ad.cta_text or 'Download' }}</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}

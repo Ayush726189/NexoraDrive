@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-admin-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Admin{% endblock %} · {{ S.site_name }}</title>
+<meta name="robots" content="noindex">
+<meta name="csrf" content="{{ csrf }}">
+
+
+
+<script src="/static/app.js" defer></script>
+<script src="/static/builder.js" defer></script>
+<style>
+:root,[data-admin-theme="dark"]{--bg:#050814;--pn:#0b1224;--pn2:#111a32;--bd:rgba(255,255,255,.08);--bd2:rgba(255,255,255,.14);--fg:#eef2ff;--fg2:#c7d0ea;--mu:#8b97b8;--ac:#3b82f6;--ac2:#6366f1;--ok:#22c55e;--warn:#f59e0b;--danger:#ef4444;--h-sm:34px;--h-md:40px;--h-lg:46px;--r:10px;--r-lg:14px;--sh:0 4px 24px rgba(0,0,0,.28);--side-w:248px;--font:Inter,system-ui,sans-serif}
+[data-admin-theme="light"]{--bg:#f4f6fb;--pn:#fff;--pn2:#f8fafc;--bd:rgba(15,23,42,.1);--bd2:rgba(15,23,42,.16);--fg:#0f172a;--fg2:#334155;--mu:#64748b;--ac:#2563eb;--ac2:#4f46e5;--sh:0 4px 20px rgba(15,23,42,.08)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;background:var(--bg);color:var(--fg);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+aside.admin-side{width:var(--side-w);flex-shrink:0;background:var(--pn);border-right:1px solid var(--bd);height:100vh;position:sticky;top:0;overflow-y:auto;overflow-x:hidden;padding:0 0 24px;transition:width .22s,transform .22s;z-index:40}
+aside .brand{display:flex;align-items:center;gap:10px;padding:18px 16px 14px;border-bottom:1px solid var(--bd);margin-bottom:8px;position:sticky;top:0;background:var(--pn);z-index:2}
+aside .brand-mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--ac),var(--ac2));display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff}
+aside .brand-text{font-weight:700;font-size:13px}
+aside .brand-sub{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em}
+aside small.sec{display:block;margin:14px 14px 6px;color:var(--mu);text-transform:uppercase;font-size:10px;letter-spacing:.1em;font-weight:700}
+aside a.nav{display:flex;align-items:center;gap:10px;margin:1px 8px;padding:9px 12px;border-radius:var(--r);color:var(--mu);font-size:13px;font-weight:500;min-height:36px}
+aside a.nav:hover{background:var(--pn2);color:var(--fg)}
+aside a.nav.on{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--fg);box-shadow:inset 3px 0 0 var(--ac)}
+aside a.nav .pill{margin-left:auto;font-size:10px;padding:2px 7px;border-radius:999px;background:var(--warn);color:#111;font-weight:700}
+body.collapsed aside.admin-side{width:0;border:0;overflow:hidden;padding:0}
+main.admin-main{flex:1;min-width:0;display:flex;flex-direction:column}
+header.admin-top{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--bd);background:color-mix(in srgb,var(--pn) 92%,transparent);backdrop-filter:blur(12px);position:sticky;top:0;z-index:30;min-height:56px}
+header.admin-top form[role=search]{flex:1;max-width:420px}
+header.admin-top input[type=search]{width:100%;height:var(--h-sm);border:1px solid var(--bd);border-radius:var(--r);background:var(--pn2);padding:0 14px}
+header.admin-top input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 20%,transparent)}
+.admin-content,.c{padding:20px 24px 40px;flex:1}
+.crumb{color:var(--mu);font-size:12px;margin-bottom:14px;text-transform:capitalize}
+.card,.panel{background:var(--pn);border:1px solid var(--bd);border-radius:var(--r-lg);padding:18px 20px;box-shadow:var(--sh)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+.stat{background:var(--pn);border:1px solid var(--bd);border-radius:var(--r-lg);padding:16px 18px}
+.stat .label{color:var(--mu);font-size:12px;font-weight:600;text-transform:uppercase}
+.stat .value{font-size:1.5rem;font-weight:700;margin-top:6px}
+.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--pn)}
+table.table,table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--bd);vertical-align:middle}
+th{color:var(--mu);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;background:var(--pn2)}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:color-mix(in srgb,var(--ac) 5%,transparent)}
+td{color:var(--fg2)} td b{color:var(--fg)}
+label.f,label{display:block;color:var(--mu);font-size:12px;font-weight:500;margin-bottom:6px}
+.input,input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{width:100%;min-height:var(--h-md);background:var(--pn2);border:1px solid var(--bd);border-radius:var(--r);padding:0 12px;color:var(--fg)}
+textarea{padding:10px 12px;min-height:96px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 18%,transparent)}
+input[type=file]{padding:8px 10px;height:auto}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.muted{color:var(--mu)}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--h-md);padding:0 16px;border-radius:var(--r);border:1px solid transparent;background:var(--ac);color:#fff;font-weight:600;font-size:13px;cursor:pointer}
+button:hover,.btn:hover{filter:brightness(1.06)}
+button:disabled{opacity:.5;pointer-events:none}
+button.o,.btn-secondary{background:transparent;border-color:var(--bd2);color:var(--fg)}
+button.o:hover,.btn-secondary:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+button.d,.btn-danger{background:var(--danger);color:#fff}
+button.sm,.btn-sm{height:var(--h-sm);padding:0 12px;font-size:12px}
+button.is-loading{position:relative;color:transparent!important}
+button.is-loading::after{content:"";position:absolute;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.badge,.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--ac) 18%,transparent);border:1px solid color-mix(in srgb,var(--ac) 25%,transparent)}
+.toast{position:fixed;right:20px;top:20px;z-index:100;max-width:380px;padding:12px 16px;border-radius:var(--r-lg);background:var(--pn);border:1px solid var(--bd2);box-shadow:var(--sh);font-size:13px}
+.toast.error{border-color:color-mix(in srgb,var(--danger) 40%,transparent);background:color-mix(in srgb,var(--danger) 12%,var(--pn))}
+details{position:relative}
+details>summary{list-style:none;cursor:pointer;height:var(--h-sm);display:inline-flex;align-items:center;padding:0 12px;border-radius:var(--r);border:1px solid var(--bd);background:var(--pn2);font-size:13px}
+details>summary::-webkit-details-marker{display:none}
+details .panel{position:absolute;right:0;top:calc(100% + 6px);min-width:200px;background:var(--pn);border:1px solid var(--bd);border-radius:var(--r-lg);padding:8px;box-shadow:var(--sh);z-index:50}
+details .panel a{display:block;padding:8px 10px;border-radius:8px;color:var(--fg2);font-size:13px}
+details .panel a:hover{background:var(--pn2);color:var(--fg)}
+.theme-btn{height:var(--h-sm);width:var(--h-sm);padding:0;border-radius:var(--r);background:var(--pn2);border:1px solid var(--bd);cursor:pointer;display:grid;place-items:center}
+.side-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:35}
+body.side-open .side-backdrop{display:block}
+@media(max-width:960px){aside.admin-side{position:fixed;left:0;top:0;transform:translateX(-100%);width:var(--side-w);box-shadow:12px 0 40px rgba(0,0,0,.4)}body.side-open aside.admin-side{transform:translateX(0)}body.collapsed aside.admin-side{transform:translateX(-100%);width:var(--side-w)}.admin-content,.c{padding:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Legacy class aliases used by existing admin pages */
+.g{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));margin:16px 0}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.mu{color:var(--mu)}
+.k{font-size:1.35rem;font-weight:700;margin-top:4px;letter-spacing:-.02em}
+.b{display:inline-flex;align-items:center;height:var(--h-sm);padding:0 12px;border-radius:var(--r);background:var(--ac);color:#fff;font-weight:600;font-size:12px;border:0;cursor:pointer}
+.b.o{background:transparent;border:1px solid var(--bd2);color:var(--fg)}
+.empty{color:var(--mu);padding:12px 0}
+
+form.i{display:inline}
+iframe{width:100%;min-height:420px;border:1px solid var(--bd);border-radius:var(--r-lg);background:#000}
+</style>
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="/static/admin.css?v=2">
+<link rel="icon" href="/static/mark.svg">
+<script defer src="/static/admin.js?v=2"></script>
+</head>
+<body>{% include "_icons.html" %}
+<div class="side-backdrop" data-toggle="side-open" aria-hidden="true"></div>
+<aside class="admin-side" aria-label="Admin navigation">
+  <div class="admin-brand"><a href="{{ url_for('admin.dashboard') }}"><img src="/static/mark.svg" width="31" height="31" alt=""><div>{{ S.site_name }}<small>Admin console</small></div></a>
+  <input type="search" placeholder="Find a tool…" aria-label="Find a tool" id="tool-filter"></div>
+
+  <small class="sec">Overview</small>
+  {% if admin_can('dashboard') %}<a class="nav {{ 'on' if request.endpoint=='admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}">{{ ic("home") }}Dashboard</a>{% endif %}
+  {% if admin_can('search') %}<a class="nav {{ 'on' if request.endpoint=='admin.search' }}" href="{{ url_for('admin.search') }}">{{ ic("search") }}Search</a>{% endif %}
+  {% if admin_can('insights') %}<a class="nav {{ 'on' if request.endpoint=='admin.insights' }}" href="{{ url_for('admin.insights') }}">{{ ic('chart') }}Drive insights</a>{% endif %}
+  <small class="sec">People</small>
+  {% if admin_can('users') %}<a class="nav {{ 'on' if request.endpoint in ('admin.users','admin.user_detail') }}" href="{{ url_for('admin.users') }}">{{ ic("user") }}People Management</a>{% endif %}
+  {% if admin_can('admins') %}<a class="nav {{ 'on' if request.endpoint=='admin.admins' }}" href="{{ url_for('admin.admins') }}">{{ ic("shield") }}Admin accounts</a>{% endif %}
+  {% if admin_can('notifications') %}<a class="nav {{ 'on' if request.endpoint=='admin.notifications' }}" href="{{ url_for('admin.notifications') }}">{{ ic("bell") }}Notifications</a>{% endif %}
+  <small class="sec">Content</small>
+  {% if admin_can('files') %}<a class="nav {{ 'on' if request.endpoint=='admin.files' }}" href="{{ url_for('admin.files') }}">{{ ic("file") }}Files</a>{% endif %}
+  {% if admin_can('folders') %}<a class="nav {{ 'on' if request.endpoint=='admin.folders' }}" href="{{ url_for('admin.folders') }}">{{ ic("folder") }}Folders</a>{% endif %}
+  {% if admin_can('storage') %}<a class="nav {{ 'on' if request.endpoint=='admin.storage' }}" href="{{ url_for('admin.storage') }}">{{ ic("chart") }}Storage overview</a>{% endif %}
+  {% if admin_can('storage_control') %}<a class="nav {{ 'on' if request.endpoint=='admin.storage_control' }}" href="{{ url_for('admin.storage_control') }}">{{ ic("drive") }}User storage control</a>{% endif %}
+  {% if admin_can('uploads_mgr') %}<a class="nav {{ 'on' if request.endpoint=='admin.uploads_mgr' }}" href="{{ url_for('admin.uploads_mgr') }}">{{ ic("upload") }}Upload manager</a>{% endif %}
+  <small class="sec">Business</small>
+  {% if admin_can('plans') %}<a class="nav {{ 'on' if request.endpoint=='admin.plans' }}" href="{{ url_for('admin.plans') }}">{{ ic("layers") }}Plan builder</a>{% endif %}
+  {% if admin_can('payments') %}<a class="nav {{ 'on' if request.endpoint=='admin.payments' }}" href="{{ url_for('admin.payments') }}">{{ ic("check") }}Payment verification{% if pending_pay %} <span class="pill">{{ pending_pay }}</span>{% endif %}</a>{% endif %}
+  {% if admin_can('payment_settings') %}<a class="nav {{ 'on' if request.endpoint=='admin.payment_settings' }}" href="{{ url_for('admin.payment_settings') }}">{{ ic("settings") }}Payment settings</a>{% endif %}
+  <small class="sec">Website</small>
+  {% if admin_can('builder') %}<a class="nav {{ 'on' if request.endpoint=='admin.builder' }}" href="{{ url_for('admin.builder') }}">{{ ic("grid") }}Website builder</a>{% endif %}
+  {% if admin_can('ads_manager') %}<a class="nav {{ 'on' if request.endpoint=='admin.ads_manager' }}" href="{{ url_for('admin.ads_manager') }}">{{ ic("globe") }}Advertising &amp; Promotion</a>{% endif %}
+  {% if admin_can('media_studio') %}<a class="nav {{ 'on' if request.endpoint=='admin.media_studio' }}" href="{{ url_for('admin.media_studio') }}">{{ ic("image") }}Media Studio</a>{% endif %}
+  {% if admin_can('effects') %}<a class="nav {{ 'on' if request.endpoint=='admin.effects' }}" href="{{ url_for('admin.effects') }}">{{ ic("sparkles") }}Visual effects</a>{% endif %}
+  {% if admin_can('ed_pwa') %}<a class="nav {{ 'on' if request.endpoint=='admin.ed_pwa' }}" href="{{ url_for('admin.ed_pwa') }}">{{ ic("device") }}PWA &amp; mobile</a>{% endif %}
+  {% if admin_can('ed_website_editor') %}<a class="nav {{ 'on' if request.endpoint=='admin.ed_website_editor' }}" href="{{ url_for('admin.ed_website_editor') }}">{{ ic("layers") }}All settings</a>{% endif %}
+  {% if admin_can('ed_homepage') %}<a class="nav {{ 'on' if request.endpoint=='admin.ed_homepage' }}" href="{{ url_for('admin.ed_homepage') }}">{{ ic("home") }}Homepage</a>{% endif %}
+  {% if admin_can('ed_navbar') %}<a class="nav {{ 'on' if request.endpoint=='admin.ed_navbar' }}" href="{{ url_for('admin.ed_navbar') }}">{{ ic("menu") }}Navbar</a>{% endif %}
+  {% if admin_can('ed_features') %}<a class="nav {{ 'on' if request.endpoint=='admin.ed_features' }}" href="{{ url_for('admin.ed_features') }}">{{ ic("layers") }}Features</a>{% endif %}
+  {% if admin_can('ed_footer') %}<a class="nav {{ 'on' if request.endpoint=='admin.ed_footer' }}" href="{{ url_for('admin.ed_footer') }}">{{ ic("list") }}Footer</a>{% endif %}
+  {% if admin_can('ed_branding') %}<a class="nav {{ 'on' if request.endpoint=='admin.ed_branding' }}" href="{{ url_for('admin.ed_branding') }}">{{ ic("image") }}Branding</a>{% endif %}
+  {% if admin_can('ed_design') %}<a class="nav {{ 'on' if request.endpoint=='admin.ed_design' }}" href="{{ url_for('admin.ed_design') }}">{{ ic("edit") }}Design</a>{% endif %}
+  {% if admin_can('ed_seo') %}<a class="nav {{ 'on' if request.endpoint=='admin.ed_seo' }}" href="{{ url_for('admin.ed_seo') }}">{{ ic("globe") }}SEO</a>{% endif %}
+  <a class="nav" href="/?preview=1" target="_blank" rel="noopener">Live preview ↗</a>
+  <small class="sec">System</small>
+  {% if admin_can('security') %}<a class="nav {{ 'on' if request.endpoint=='admin.security' }}" href="{{ url_for('admin.security') }}">{{ ic("lock") }}Security</a>{% endif %}
+  {% if admin_can('logs') %}<a class="nav {{ 'on' if request.endpoint=='admin.logs' }}" href="{{ url_for('admin.logs') }}">{{ ic("clock") }}Activity logs</a>{% endif %}
+  {% if admin_can('backup') %}<a class="nav {{ 'on' if request.endpoint=='admin.backup' }}" href="{{ url_for('admin.backup') }}">{{ ic("cloud") }}Backup</a>{% endif %}
+  {% if admin_can('system_settings') %}<a class="nav {{ 'on' if request.endpoint=='admin.system_settings' }}" href="{{ url_for('admin.system_settings') }}">{{ ic("settings") }}System settings</a>{% endif %}
+  {% if admin_can('currency_settings') %}<a class="nav {{ 'on' if request.endpoint=='admin.currency_settings' }}" href="{{ url_for('admin.currency_settings') }}">{{ ic("layers") }}Currency Symbol</a>{% endif %}
+  {% if admin_can('pro_experience') %}<a class="nav {{ 'on' if request.endpoint=='admin.pro_experience' }}" href="{{ url_for('admin.pro_experience') }}">{{ ic("star") }}Pro Experience</a>{% endif %}
+  {% if admin_can('email') %}<a class="nav {{ 'on' if request.endpoint=='admin.email' }}" href="{{ url_for('admin.email') }}">{{ ic("mail") }}Email</a>{% endif %}
+  {% if admin_can('desktop_settings') %}<a class="nav {{ 'on' if request.endpoint=='admin.desktop_settings' }}" href="{{ url_for('admin.desktop_settings') }}">{{ ic("device") }}Desktop devices</a>{% endif %}
+  <p id="no-tool" hidden>No matching tools</p>
+</aside>
+<main class="admin-main">
+  <header class="admin-top">
+    <button type="button" class="o sm" data-toggle="side-open" aria-label="Toggle menu">{{ ic("menu") }}</button>
+    {% if admin_can('search') %}<form action="{{ url_for('admin.search') }}" method="get" role="search">
+      <input name="q" type="search" placeholder="Search users, files…" value="{{ request.args.get('q','') }}" aria-label="Global search">
+    </form>{% endif %}
+    <span style="flex:1"></span>
+    <button type="button" class="theme-btn" id="admin-theme-btn" title="Toggle theme" aria-label="Toggle theme">{{ ic("moon") }}{{ ic("sun") }}</button>
+    <details>
+      <summary>{{ adm.username if adm else 'Admin' }} ▾</summary>
+      <div class="panel">
+        <a href="{{ url_for('admin.password') }}">Change password</a>
+        <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+        <form method="post" action="{{ url_for('admin.logout') }}" style="margin-top:8px">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit" class="o sm" style="width:100%">Logout</button>
+        </form>
+      </div>
+    </details>
+  </header>
+  {% for c,m in get_flashed_messages(with_categories=true) %}
+  <div class="toast {{ c }}" role="status">{{ m }}</div>
+  {% endfor %}
+  <div class="admin-content c">
+    <div class="crumb">{% set parts=request.path.strip('/').split('/') %}{% for p in parts %}{{ p|replace('-',' ')|replace('_',' ')|title }}{{ ' / ' if not loop.last }}{% endfor %}</div>
+    {% block body %}{% endblock %}
+  </div>
+</main>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

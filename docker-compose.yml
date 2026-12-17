@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      NEXORA_HTTPS: "1"
+    volumes:
+      - /srv/nexora/data:/data          # database + secret key + branding images
+      - /srv/nexora/storage:/storage    # user files (must have enough free disk)
+      - /mnt/backup/nexora:/backups     # use a DIFFERENT physical disk
+    ports: ["127.0.0.1:8000:8000"]

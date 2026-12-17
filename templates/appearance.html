@@ -1,0 +1,121 @@
+{% extends "pro_app.html" if is_pro else "app.html" %}
+{% block body %}
+<div class="row" style="margin-bottom:var(--s4);flex-wrap:wrap;gap:12px">
+  <div>
+    <h2 style="margin:0">Premium Appearance Studio</h2>
+    <p class="muted" style="margin:6px 0 0">Personalize your Pro workspace. Changes apply across the dashboard after save.</p>
+  </div>
+  <span class="sp"></span>
+  {% if is_pro %}<span class="badge pro-badge">PRO</span>{% else %}<span class="pill">Upgrade required</span>{% endif %}
+</div>
+
+{% if not is_pro %}
+<div class="card empty" style="text-align:center;padding:var(--s6)">
+  <h3>Unlock Appearance Studio</h3>
+  <p class="muted">Themes, particles, custom colours, glass cards, and background media are exclusive to NEXORA PRO.</p>
+  <a class="btn btn-primary" href="/pay">Upgrade to Pro</a>
+</div>
+{% else %}
+
+<form method="post" enctype="multipart/form-data" class="grid g2" style="align-items:start">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+
+  <div class="card">
+    <h3>Premium themes</h3>
+    <div class="grid g3" style="margin-top:var(--s3)">
+      {% for t in themes %}
+      <label class="theme-swatch" style="display:block;padding:12px;border:1px solid var(--bd,rgba(255,255,255,.1));border-radius:12px;cursor:pointer">
+        <input type="radio" name="theme" value="{{ t }}" {{ 'checked' if prefs.theme==t }} style="margin-right:8px">
+        <b>{{ t.replace('_',' ')|title }}</b>
+      </label>
+      {% endfor %}
+    </div>
+    <label class="f" style="margin-top:var(--s4)">Background mode
+      <select class="input" name="background">
+        {% for x in ('default','gradient','aurora','cosmic','image') %}
+        <option value="{{ x }}" {{ 'selected' if prefs.background==x }}>{{ x|title }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% if policy.get('pro_bg_media', true) %}
+    <label class="f" style="margin-top:var(--s3)">Background image (max 8 MB)
+      <input type="file" name="bg_image" accept="image/jpeg,image/png,image/gif">
+    </label>
+    {% if prefs.bg_image %}
+    <label class="row" style="margin-top:8px"><input type="checkbox" name="clear_bg_image"> Remove current background image</label>
+    <div style="margin-top:8px"><img src="/media/user-bg/{{ prefs.bg_image }}" alt="Background" style="max-width:100%;max-height:120px;border-radius:10px"></div>
+    {% endif %}
+    {% endif %}
+    <div class="grid g2" style="margin-top:var(--s3)">
+      <label class="f">Brightness <input class="input" type="range" name="bg_brightness" min="40" max="100" value="{{ prefs.bg_brightness or 100 }}"></label>
+      <label class="f">Blur <input class="input" type="range" name="bg_blur" min="0" max="40" value="{{ prefs.bg_blur or 0 }}"></label>
+      <label class="f">Opacity <input class="input" type="range" name="bg_opacity" min="20" max="100" value="{{ prefs.bg_opacity or 100 }}"></label>
+      <label class="f">Overlay opacity <input class="input" type="range" name="overlay_opacity" min="0" max="80" value="{{ prefs.overlay_opacity or 40 }}"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Colour system</h3>
+    <div class="grid g2" style="margin-top:var(--s3)">
+      <label class="f">Accent <input class="input" type="color" name="accent" value="{{ prefs.accent }}"></label>
+      <label class="f">Primary <input class="input" type="color" name="primary_color" value="{{ prefs.primary_color or prefs.accent }}"></label>
+      <label class="f">Secondary <input class="input" type="color" name="secondary_color" value="{{ prefs.secondary_color or '#8b3dff' }}"></label>
+      <label class="f">Progress <input class="input" type="color" name="progress_color" value="{{ prefs.progress_color or prefs.accent }}"></label>
+      <label class="f">Overlay <input class="input" type="color" name="overlay_color" value="{{ prefs.overlay_color or '#050814' }}"></label>
+      <label class="f">Folder colour <input class="input" type="color" name="folder_color" value="{{ prefs.folder_color }}"></label>
+    </div>
+    <h3 style="margin-top:var(--s5)">Particles</h3>
+    <label class="row"><input type="checkbox" name="particles" {{ 'checked' if prefs.particles }}> Enable particle effects</label>
+    <div class="grid g2" style="margin-top:var(--s3)">
+      <label class="f">Type
+        <select class="input" name="particle_type">
+          {% for t in particle_types %}
+          <option value="{{ t }}" {{ 'selected' if prefs.particle_type==t }}>{{ t|title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="f">Colour <input class="input" type="color" name="particle_color" value="{{ prefs.particle_color }}"></label>
+      <label class="f">Density
+        <select class="input" name="particle_density">
+          {% for d in ('low','medium','high') %}<option value="{{ d }}" {{ 'selected' if prefs.particle_density==d }}>{{ d|title }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="f">Speed <input class="input" type="number" step="0.1" min="0.3" max="3" name="particle_speed" value="{{ prefs.particle_speed or 1 }}"></label>
+    </div>
+    <h3 style="margin-top:var(--s5)">UI effects</h3>
+    <label class="row"><input type="checkbox" name="glass_cards" {{ 'checked' if prefs.glass_cards }}> Glassmorphism cards</label>
+    <label class="row"><input type="checkbox" name="smooth_transitions" {{ 'checked' if prefs.smooth_transitions }}> Smooth transitions</label>
+    <label class="row"><input type="checkbox" name="glow_borders" {{ 'checked' if prefs.glow_borders }}> Glowing borders</label>
+    <div class="grid g2" style="margin-top:var(--s3)">
+      <label class="f">Folder style
+        <select class="input" name="folder_style">
+          {% for x in ('classic','glass','glow') %}<option value="{{ x }}" {{ 'selected' if prefs.folder_style==x }}>{{ x|title }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="f">Folder icon
+        <select class="input" name="folder_icon">
+          <option value="folder" {{ 'selected' if prefs.folder_icon=='folder' }}>Classic</option>
+          <option value="folder-open" {{ 'selected' if prefs.folder_icon=='folder-open' }}>Open</option>
+        </select>
+      </label>
+      <label class="f">Avatar effect
+        <select class="input" name="avatar_effect">
+          {% for x in ('none','ring','pulse','sparkle') %}<option value="{{ x }}" {{ 'selected' if prefs.avatar_effect==x }}>{{ x|title }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="f">Cursor
+        <select class="input" name="cursor">
+          {% for x in ('default','glow') %}<option value="{{ x }}" {{ 'selected' if prefs.cursor==x }}>{{ x|title }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <label class="f" style="margin-top:var(--s3)">Status message <input class="input" name="status_message" maxlength="80" value="{{ prefs.status_message or '' }}" placeholder="Optional short status"></label>
+    <p class="muted" style="margin-top:var(--s3);font-size:12px">Animations respect reduced-motion preferences. Background media is stored only on your private server disk.</p>
+    <div class="row" style="margin-top:var(--s4);gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" name="action" value="save">Save appearance</button>
+      <button class="btn btn-secondary" name="action" value="reset" data-confirm="Reset all appearance settings to defaults?">Reset to default</button>
+    </div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

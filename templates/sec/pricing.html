@@ -1,0 +1,31 @@
+<div class="eyebrow">{{ S.nav_pricing or 'Pricing' }}</div>
+<h2 class="reveal">{{ s.title or S.title_pricing }}</h2>
+<div class="grid g3" style="margin-top:var(--s6);{{ 'text-align:left;' if s.align!='center' }}">
+{% for p in plans %}
+{% set price_txt = fmt_price(p.price) if fmt_price is defined else (p.price or '0') %}
+<div class="card plan {{ 'featured' if p.featured or p.code=='PRO' }} reveal" style="--i:{{ loop.index0 }};{% if p.color %}--plan-accent:{{ p.color }};{% endif %}">
+<div class="row"><b>{{ p.name }}</b>
+{% if p.badge %}<span class="badge" style="background:{{ p.color or 'var(--primary)' }}">{{ p.badge }}</span>
+{% elif p.featured or p.code=='PRO' %}<span class="badge">Premium</span>{% endif %}
+</div>
+<div class="price">
+{% if p.original_price %}<span class="muted" style="text-decoration:line-through;font-size:18px;margin-right:8px">{{ fmt_price(p.original_price) if fmt_price is defined else p.original_price }}</span>{% endif %}
+{{ price_txt }}
+<span class="muted" style="font-size:15px;font-weight:500"> {{ p.billing }}</span>
+</div>
+<div><b>{{ p.storage_gb }} GB</b> <span class="muted">· {{ p.description }}</span></div>
+<ul>{% for f in (p.features or '').splitlines() if f.strip() %}<li>{{ ic('check') }}{{ f }}</li>{% endfor %}</ul>
+{% if p.available %}
+  {% if p.code == 'FREE' %}
+  <a class="btn btn-primary btn-lg" href="{{ ('/dashboard' if p.code=='FREE' else '/pay' if p.code=='PRO' else '/plan') if user else '/register?plan=' ~ p.code }}">{{ p.button or 'Get started' }}</a>
+  {% else %}
+  <a class="btn btn-primary btn-lg" href="{{ ('/dashboard' if p.code=='FREE' else '/pay' if p.code=='PRO' else '/plan') if user else '/register?plan=' ~ p.code }}">{{ p.button or 'Choose plan' }}</a>
+  {% endif %}
+{% else %}
+<span class="btn btn-secondary btn-lg" aria-disabled="true">Currently unavailable</span>
+{% endif %}
+</div>
+{% else %}
+<div class="card empty"><p class="muted">No published plans yet. The administrator can create plans in the Super Admin panel.</p></div>
+{% endfor %}
+</div>

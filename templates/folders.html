@@ -1,0 +1,31 @@
+{% extends "app.html" %}{% block body %}
+<div class="workspace"><header class="welcome"><div><h1>My Folders</h1><div class="muted">{{ total }} folder{{ "" if total==1 else "s" }} · Star to pin to your dashboard.</div></div><div class="row"><button class="btn btn-secondary" data-open="#batch">{{ ic("layers") }}Create multiple</button><button class="btn btn-primary" data-open="#dlg-newfolder">{{ ic('newfolder') }}New folder</button></div></header>
+<form method="get" class="findfolders"><input class="input" name="q" type="search" maxlength="100" placeholder="Find a folder" aria-label="Find a folder" value="{{ q }}"><button class="btn btn-secondary" aria-label="Search folders">{{ ic('search') }}</button>{% if q %}<a href="/folders">Clear</a>{% endif %}</form>
+<div class="foldergrid">
+{% for d in rows %}
+<section class="card" style="--folder:{{ d.color or '#488ef5' }}">
+<div class="flexh"><a href="/files?folder={{ d.id }}" aria-label="Open {{ d.name }}">{{ ic('lock' if d.id in hidden else 'folder') }}</a>
+{% if d.id not in hidden %}<form method="post" action="/folder/{{ d.id }}/organize"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="icon-btn" name="action" value="pin" aria-pressed="{{ 'true' if d.pinned else 'false' }}" aria-label="{{ 'Unpin' if d.pinned else 'Pin' }} {{ d.name }}">{{ ic('star') }}</button></form>{% endif %}</div>
+<a href="/files?folder={{ d.id }}"><h3>{{ d.name }}</h3></a>
+{% if d.id in hidden %}<small>Locked folder</small>{% else %}
+<small>{{ d.n }} file{{ '' if d.n==1 else 's' }} · {{ fmt(d.s) }}</small>
+<details><summary>Edit folder</summary><form method="post" action="/folder/{{ d.id }}/organize">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input class="input" aria-label="Folder name" name="name" maxlength="80" required value="{{ d.name }}">
+<div class="flexh"><input type="color" name="color" value="{{ d.color or '#488ef5' }}" aria-label="Folder color"><button class="btn btn-primary btn-sm" name="action" value="edit">Save</button></div></form>
+<button type="button" class="btn btn-secondary btn-sm relocate" data-open="#move-tree" data-action="/folder/{{ d.id }}/relocate" data-id="{{ d.id }}" data-parent="{{ d.parent_id or '' }}">{{ ic('move') }}Move folder</button>
+{% if not d.parent_id and not d.is_locked %}<form method="post" action="/backups/export"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="folder" value="{{ d.id }}"><button class="btn btn-secondary btn-sm">{{ ic('download') }}Back up folder</button><small>Excludes PIN-protected folders</small></form>{% endif %}</details>
+{% endif %}</section>
+{% else %}<div class="card empty">{{ ic('folder') }}<h3>{{ 'No matching folders' if q else 'No folders yet' }}</h3><p>{{ 'Try a different name.' if q else 'Create a folder to organize your files.' }}</p></div>{% endfor %}
+</div>
+{% if pages>1 %}<div class="pager flexh">{% if page>1 %}<a class="btn btn-secondary btn-sm" href="{{ url_for('folders_page',q=q,page=page-1) }}">Previous</a>{% endif %}Page {{ page }} of {{ pages }}{% if page<pages %}<a class="btn btn-secondary btn-sm" href="{{ url_for('folders_page',q=q,page=page+1) }}">Next</a>{% endif %}</div>{% endif %}
+</div>{% endblock %}
+{% block dialogs %}
+{% macro choices() %}<option value="">My Drive</option>{% endmacro %}
+<dialog class="sheet" id="move-tree"><header class="flexh"><h3>Move folder</h3><button class="icon-btn" data-close aria-label="Close">{{ ic("x") }}</button></header>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Move with contents<select name="target" class="input">{{ choices() }}</select></label>
+<button class="btn btn-primary">Move here</button></form></dialog>
+<dialog class="sheet" id="batch"><header class="flexh"><h3>Create multiple folders</h3><button class="icon-btn" data-close aria-label="Close">{{ ic("x") }}</button></header>
+<form method="post" action="/folders/batch"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Location<select name="parent" class="input">{{ choices() }}</select></label>
+<label>One name per line<textarea name="names" class="input" rows="6" placeholder="Photos&#10;Family&#10;School" required></textarea></label>
+<p class="muted">Duplicate names will be skipped.</p><button class="btn btn-primary">Create folders</button></form></dialog>
+{% endblock %}

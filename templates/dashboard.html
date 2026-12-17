@@ -1,0 +1,47 @@
+{% extends "app.html" %}
+{% block body %}
+<div class="workspace studio-home">
+<header class="welcome">
+ <div><span class="overline">{{ ic('cloud') }} MY WORKSPACE</span><h1>Welcome back, {{ user.username }}{% if can_badge %} <span class="badge">PRO</span>{% endif %}</h1>
+ <div class="muted">{{ st.f }} file{{ '' if st.f==1 else 's' }} &nbsp;·&nbsp; {{ st.d }} folder{{ '' if st.d==1 else 's' }} &nbsp;·&nbsp; {{ st.t }} in recycle bin</div></div>
+ <div class="row"><button class="btn btn-secondary" data-open="#dlg-newfolder">{{ ic('newfolder') }}New folder</button><button class="btn btn-primary" data-upload>{{ ic('upload') }}Upload files</button></div>
+<img class="welcome-art" src="/static/sky-drive.webp" alt=""></header>
+<div class="shelf">
+{% for k,label,i in [('image','Images','image'),('doc','Documents','file'),('video','Videos','video'),('audio','Audio','music'),('archive','Archives','archive')] %}
+{% set c=categories[k] %}
+<a class="card" data-icon="{{ i }}" href="/files?view=files&type={{ k }}">
+ <div class="flexh"><span class="tile">{{ ic(i) }}</span>{{ ic("north") }}</div>
+ <strong>{{ label }}</strong><div class="muted">{{ c.n }} file{{ '' if c.n==1 else 's' }} · {{ fmt(c.size) }}</div>
+</a>
+{% endfor %}
+</div>
+{% if pinned %}<div class="pins"><b>Pinned</b>{% for d in pinned %}<a class="btn btn-secondary btn-sm" href="/files?folder={{ d.id }}" style="--folder:{{ d.color or '#488ef5' }}">{{ ic('folder') }}{{ d.name }}</a>{% endfor %}</div>{% endif %}
+{% if sets %}<div class="pins"><a class="jump" href="/collections">Collections</a>{% for c in sets %}<a class="btn btn-secondary btn-sm" href="/files?view=files&collection={{ c.id }}"><span class="set-dot" style="background:{{ c.color }}"></span>{{ c.name }} ({{ c.n }})</a>{% endfor %}</div>{% endif %}
+<div class="panes">
+<section class="card recents">
+ <header class="flexh"><h3>Recent files</h3><a href="/files?view=recent">View all {{ ic('arrow') }}</a></header>
+ {% for f in recent %}{% set t=ftype(f.ext) %}
+ <div class="lastfile" data-icon="{{ t[0] }}">
+  <button data-preview data-id="{{ f.id }}" data-name="{{ f.name }}" data-ext="{{ f.ext }}" data-kind="{{ t[1] }}" data-size="{{ fmt(f.size) }}" data-date="{{ (f.modified or f.created)[:10] }}">
+  {% if t[0]=='image' %}<img class="tile" alt="" src="/studio/thumb/{{ f.id }}" loading="lazy">{% else %}<span class="tile">{{ ic(t[0]) }}</span>{% endif %}
+  <span><b>{{ f.name }}</b><small>{{ t[1] }} · {{ fmt(f.size) }}</small></span></button>
+  <time>{{ (f.modified or f.created)[:10] }}</time><button class="icon-btn" data-info="{{ f.id }}" aria-label="Details for {{ f.name }}">{{ ic('more') }}</button><a class="icon-btn" href="/file/{{ f.id }}/download" aria-label="Download {{ f.name }}">{{ ic('download') }}</a>
+ </div>
+ {% else %}
+ <div class="firstfile"><div class="uploadmark">{{ ic('upload') }}</div><h3>No files yet</h3><p>Drop files here or choose them from your device.</p><button class="btn btn-primary" data-upload>{{ ic('plus') }}Choose files</button></div>
+ {% endfor %}
+</section>
+<div class="rail">
+<nav class="quick-studio" aria-label="Shortcuts">{% for href,label,icon in [('/gallery','Gallery','image'),('/collections','Collections','layers'),('/backups','Backups','cloud')] %}<a href="{{ href }}">{{ ic(icon) }}{{ label }}</a>{% endfor %}</nav>
+<section class="card"><header class="flexh"><h3>Storage</h3><a class="badge" href="/plan">{{ user.plan }} plan</a></header>
+<div class="capacity"><div class="ring" data-p="{{ store.pct }}"><div>{{ store.pct }}%</div></div>
+<div><strong>{{ fmt(store.used) }}</strong><div>of {{ fmt(user.quota) }} used</div><div class="muted">{{ fmt(store.free) }} available</div></div></div>
+<a class="btn btn-secondary btn-sm" href="/storage">Manage storage {{ ic('arrow') }}</a></section>
+<section class="card"><h3>Recent activity</h3>
+<div class="activity">{% for a in acts %}<div>{{ ic('upload' if a.kind=='upload' else 'download' if a.kind=='download' else 'clock') }}<span>{{ 'Uploaded a file' if a.kind=='upload' else 'Downloaded a file' if a.kind=='download' else a.kind|replace('_',' ')|title }}<small>{{ a.ts }}</small></span></div>{% else %}<p class="muted">No activity yet.</p>{% endfor %}</div></section>
+</div></div>
+{% if pro and can_use('speed_monitor') %}{% include "_monitor_widget.html" %}{% endif %}
+{% include "_analytics.html" %}
+</div>
+{% endblock %}
+{% block dialogs %}{% include "_preview.html" %}{% endblock %}

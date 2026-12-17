@@ -1,0 +1,22 @@
+{% extends "app.html" %}{% block body %}
+<div class="workspace portable">
+<header class="welcome"><div><h1>Backup &amp; restore</h1><p class="muted">Keep a portable copy of your files and organization.</p></div></header>
+<div class="backupgrid">
+ <section class="card"><span class="tile">{{ ic("download") }}</span><h2>Download a backup</h2>
+ <div class="numbers">{% for label,v in [('Files',count),('Folders',numfolders),('File size',fmt(bytes))] %}<div><b>{{ v }}</b><small>{{ label }}</small></div>{% endfor %}</div>
+ <p>The ZIP includes active files, folder structure, stars, private notes and collection memberships. Keep it somewhere private. It is unencrypted.</p>
+ <p>PIN-protected folders, trash, older versions and sharing links are excluded.{% if skipped %} {{ skipped }} protected file(s) will stay on this server.{% endif %}</p>
+ {% if bytes>=maxbytes %}<p class="notice">This backup exceeds the browser restore limit. Back up smaller top-level folders from My Folders.</p>{% endif %}
+ <form action="/backups/export" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-primary" {{ 'disabled' if not count and not numfolders }}>{{ ic('download') }}Download ZIP</button></form>
+ </section>
+ <section class="card"><span class="tile">{{ ic('upload') }}</span><h2>Restore a backup</h2>
+ <p>Choose a personal backup ZIP created here. Verified files go into a new “Restored” folder. Existing files stay in place. Matching collection names are reused.</p>
+ <form action="/backups/restore" method="post" enctype="multipart/form-data" id="restore" data-confirm="Add the contents to a new folder? This uses additional drive space.">
+ <input type="hidden" name="csrf" value="{{ csrf }}">
+ <label class="zipbox">{{ ic("archive") }} Select Nexora ZIP<input type="file" name="backup" accept=".zip" data-max="{{ maxbytes }}" required></label>
+ <p>Request limit {{ limit }} including upload overhead. Restoring also requires free disk space and drive quota.</p>
+ <button class="btn btn-primary">{{ ic('shield') }}Verify &amp; restore</button></form></section>
+</div>
+<section class="card history"><h3>Backup history</h3><p class="muted">This list records created exports and completed restores. Keep the downloaded ZIP to restore it later.</p>
+{% for event in history %}<div class="flexh"><b>{{ 'Backup created' if event.kind=='backup_created' else 'Backup restored' }}</b><small>{{ event.ts }} UTC</small></div>{% else %}<small>No backups or restores yet.</small>{% endfor %}</section>
+</div>{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Forgot password · {{ S.site_name }}{% endblock %}
+{% block body %}
+<div class="auth" style="grid-template-columns:1fr">
+  <div class="auth-form" style="min-height:calc(100vh - 68px)">
+    <div class="card glass auth-card">
+      <h2 style="margin:0 0 var(--s3)">Reset your password</h2>
+      <p class="muted" style="margin-bottom:var(--s4)">Enter your account email. If an account exists and email is configured, we will send a reset link. We never confirm whether an address is registered.</p>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="f" for="email">Email</label>
+        <input class="input" id="email" type="email" name="ident" required autocomplete="email">
+        <button class="btn btn-primary btn-lg" style="width:100%;margin-top:var(--s4)" {{ 'disabled' if not ready }}>Send reset link</button>
+      </form>
+      {% if not ready %}<p class="muted" style="margin-top:var(--s3);font-size:13px">Email delivery is not configured yet. Contact the administrator.</p>{% endif %}
+      <p class="muted" style="margin-top:var(--s4);font-size:13px"><a href="/login"><u>Back to login</u></a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}{% block footer %}{% endblock %}

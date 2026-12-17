@@ -1,0 +1,40 @@
+{% extends "adm/base.html" %}
+{% block title %}Overview{% endblock %}
+{% block body %}
+<div class="overview">
+{% if not st %}
+<h1>Welcome, {{ adm.username }}</h1>
+<div class="panel"><h2>{{ adm.admin_role|title }} tools</h2>
+{% for ep,label in [('users','Manage users'),('uploads_mgr','View uploads'),('builder','Website builder'),('ed_homepage','Edit homepage'),('password','Change password')] %}{% if admin_can(ep) %}<a class="b o" href="{{ url_for('admin.'+ep) }}">{{ label }}</a> {% endif %}{% endfor %}</div>
+{% else %}
+<div class="between"><div><h1>Overview</h1><span class="mu">Accounts, storage and service activity</span></div>
+<form><select name="days" data-autosubmit="1" aria-label="Activity range">{% for d in (7,30,90) %}<option value="{{ d }}" {{ 'selected' if d==days }}>Last {{ d }} days</option>{% endfor %}</select></form></div>
+<div class="meters">
+{% for l,v,t,i,ep in [('Total users',st.users,st.active|string+' active · '+st.new|string+' new in 24h','user','users'),('Stored files',st.files,fmt(st.bytes)+' in use','folder','files'),('Pro accounts',st.pro,st.free|string+' on Free','star','plans'),('Revenue',format_amount(st.rev),st.pend|string+' payments pending','chart','payments')] %}
+<a class="panel" href="{{ url_for('admin.'+ep) }}"><div class="between">{{ l }}<span class="metericon">{{ ic(i) }}</span></div><strong>{{ v }}</strong><small>{{ t }}</small></a>
+{% endfor %}
+</div>
+<div class="reading">
+<section class="panel">
+ <header class="between"><h2>Activity</h2><select id="metric" aria-label="Metric">{% for t in charts %}<option value="{{ loop.index }}">{{ t }}</option>{% endfor %}</select></header>
+ {% for t,d in charts.items() %}{% set mx=d|map(attribute=1)|max or 0 %}
+ <div data-chart="{{ loop.index }}" {{ 'hidden' if not loop.first }}>
+ <div class="metric">{{ fmt(d[-1][1]) if t.startswith('Storage') else format_amount(d|sum(attribute=1)) if t=='Revenue' else d|sum(attribute=1) }} <small>{{ 'at end of range' if t.startswith('Storage') else 'in this period' }}</small></div>
+ <div class="plot">{% if mx %}{% for day,value in d %}<div title="{{ day }} · {{ fmt(value) if t.startswith('Storage') else format_amount(value) if t=='Revenue' else value }}"><i style="height:{{ value*100/mx }}%"></i></div>{% endfor %}{% else %}<span>No activity in this period</span>{% endif %}</div>
+ <div class="between"><small>{{ d[0][0] }}</small><small>{{ d[-1][0] }}</small></div></div>
+ {% endfor %}
+</section>
+<section class="panel"><h2>Server storage <a href="{{ url_for('admin.insights') }}" aria-label="Open drive insights">{{ ic('north') }}</a></h2>
+<div class="between"><span>Disk free</span><strong>{{ fmt(st.disk[2]) }} / {{ fmt(st.disk[0]) }}</strong></div>
+<progress max="{{ st.disk[0] or 1 }}" value="{{ st.disk[1] }}" aria-label="Disk used"></progress>
+{% for l,v,ep in [('Active uploads',st.transfers,'uploads_mgr'),('Last verified backup',st.backup.created[:10] if st.backup else 'None','backup'),('Failed logins · 24h',st.fails,'security'),('Inactive accounts',st.susp,'users'),('Paid payments',st.paid,'payments')] %}
+<a class="summaryrow" href="{{ url_for('admin.'+ep) }}">{{ l }}<b>{{ v }}</b></a>{% endfor %}
+</section></div>
+<div class="streams">
+{% for title,rows,ep in [('Recent uploads',uploads,'files'),('Recent registrations',regs,'users'),('Security alerts',alerts,'security')] %}
+<section class="panel"><a class="between" href="{{ url_for('admin.'+ep) }}"><h2>{{ title }}</h2>{{ ic('north') }}</a>
+{% for r in rows %}<div class="summaryrow"><div>{{ r.name if ep=='files' else r.username if ep=='users' else r.kind|replace('_',' ')|title }}<small>{{ r.username+' · '+fmt(r.size) if ep=='files' else r.plan+' · '+r.created if ep=='users' else r.actor|string+' · '+r.ts }}</small></div></div>{% else %}<div class="empty">No {{ title|lower }} yet</div>{% endfor %}
+</section>
+{% endfor %}</div>
+{% endif %}</div>
+{% endblock %}

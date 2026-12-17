@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block title %}Register · {{ S.site_name }}{% endblock %}
+{% block body %}
+<div class="account-wrap">
+  <div class="account-art"><div><h2>{% if S.hero_title=="All your files. One safe place." %}All your files.<br>One safe place.{% else %}{{ S.hero_title }}{% endif %}</h2><p>{{ S.hero_intro }}</p></div><img src="{{ '/brand/' ~ S.hero_image if S.hero_image else '/static/sky-drive.webp' }}" width="1402" height="1122" alt=""></div>
+ <div class="account-panel">
+    <div class="account-form register">
+      <h2 style="margin:0 0 var(--s4)">Create your account</h2>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label class="f" for="plan">Storage plan</label>
+        <select class="input" id="plan" name="plan">
+          {% for c,p in plans.items() %}
+          {% if p.available %}
+          <option value="{{ c }}" {{ 'selected' if c==sel }}>{{ p.name }} · {{ fmt_price(p.price) }} · {{ p.storage_gb }} GB</option>
+          {% endif %}
+          {% endfor %}
+        </select><small data-plan-help hidden>You start on Free. Pro requires a verified payment.</small>
+        <div class="auth-pair"><div><label class="f" for="fn">Full name</label>
+        <input class="input" id="fn" name="full_name" value="{{ request.form.get('full_name','') }}" required autocomplete="name">
+        </div><div><label class="f" for="un">Username</label>
+        <input class="input" id="un" name="username" value="{{ request.form.get('username','') }}" required pattern="[A-Za-z0-9_]{3,20}" autocomplete="username"></div></div>
+        <label class="f" for="em">Email</label>
+        <input class="input" id="em" type="email" name="email" value="{{ request.form.get('email','') }}" required autocomplete="email">
+        <div class="auth-pair"><div><label class="f" for="pw">Password</label>
+        <input class="input" id="pw" type="password" name="password" required minlength="{{ S.pw_min }}" autocomplete="new-password">
+        
+        </div><div><label class="f" for="cf">Confirm password</label>
+        <input class="input" id="cf" type="password" name="confirm" required autocomplete="new-password"></div></div><div class="meter" id="meter"><i></i></div><small>Use {{ S.pw_min }}+ characters with letters and numbers.</small>
+        <label class="f row"><input type="checkbox" data-showpw="pw,cf"> Show passwords</label>
+        <label class="f row"><input type="checkbox" name="terms" required> I accept the <a href="/page/terms"><u>Terms</u></a></label>
+        <button class="btn btn-primary btn-lg" style="width:100%;margin-top:var(--s3)">Create account {{ ic('arrow') }}</button>
+      </form>
+      <p class="muted" style="margin-top:var(--s4);font-size:13px">Already have an account? <a href="/login"><u>Login</u></a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}{% block footer %}{% endblock %}

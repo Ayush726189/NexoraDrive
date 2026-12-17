@@ -1,0 +1,11 @@
+<div class="eyebrow">At a glance</div>
+<h2 class="reveal">{{ s.title or 'NEXORA in numbers' }}</h2>
+<div class="grid g3" style="margin-top:var(--s5)">
+{% for line in (s.body or '20 GB|Free storage\n100 GB|Pro storage\n0|Third-party clouds').splitlines() if line.strip() and '|' in line %}
+{% set p = line.split('|') %}
+<div class="card reveal" style="--i:{{ loop.index0 }};text-align:center;padding:28px 20px">
+  <div style="font-size:32px;font-weight:800;letter-spacing:-.02em">{{ p[0]|trim }}</div>
+  <div class="muted" style="margin-top:6px">{{ p[1]|trim }}</div>
+</div>
+{% endfor %}
+</div>

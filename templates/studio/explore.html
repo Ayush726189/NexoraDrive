@@ -1,0 +1,36 @@
+<section id="explore" class="showroom">
+ <div class="container">
+  <div class="show-text">
+   <div class="eyebrow">Explore your drive</div>
+   <h2>From loose files to one project.</h2>
+   <div class="demo-tabs">
+    {% for i,icon,title,text in [('set','layers','Group files','Bring photos, documents and music together without making copies.'),('find','search','Find a detail','Search your file names and private notes from one place.'),('safe','archive','Keep a copy','Download a ZIP and restore it to a new folder when you need it.')] %}
+    <button type="button" data-demo="{{ i }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ ic(icon) }}<span><strong>{{ title }}</strong><small>{{ text }}</small></span></button>
+    {% endfor %}
+   </div>
+  </div>
+  <div class="show-bg">
+    <div class="show-window">
+     <div class="show-top"><i></i><i></i><i></i><b>Sample workspace</b></div>
+     <div data-scene="set">
+      <div class="sample-title">{{ ic("layers") }} Trip to the hills</div>
+      <div class="sample-small">Collection &nbsp; / &nbsp; 3 files</div>
+      {% for label,icon,size in [('Sunrise.jpg','image','2.4 MB'),('Itinerary.pdf','file','468 KB'),('Road trip.mp3','music','5.1 MB')] %}
+       <div class="sample-file" data-icon="{{ icon }}"><span class="tile">{{ ic(icon) }}</span>{{ label }}<small>{{ size }}</small></div>
+      {% endfor %}
+     </div>
+     <div data-scene="find" hidden>
+      <div class="sample-title">{{ ic('search') }} Search</div><div class="sample-query">mountain trail</div>
+      <div class="sample-file" data-icon="file"><span class="tile">{{ ic("file") }}</span>Itinerary.pdf<small>468 KB</small></div>
+      <div class="sample-note">{{ ic("lock") }} Private note<p>Day 2 · Follow the <mark>mountain trail</mark> to the lake before lunch.</p></div>
+     </div>
+     <div data-scene="safe" hidden>
+       <div class="sample-title">{{ ic("cloud") }} Restore a backup</div><div class="sample-small">Nexora.zip &nbsp; / &nbsp; 3 files</div>
+       <div class="sample-file" data-icon="archive"><span class="tile">{{ ic("shield") }}</span>Files verified<small>3 of 3</small></div>
+       <div class="sample-file" data-icon="file"><span class="tile">{{ ic("folder") }}</span>Restored folder<small>Created</small></div>
+       <div class="sample-note">{{ ic('check') }} Existing files kept in place</div>
+     </div>
+    </div>
+  </div>
+ </div>
+</section>

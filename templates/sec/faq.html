@@ -1,0 +1,15 @@
+<div class="eyebrow">{{ S.nav_faq or 'FAQ' }}</div>
+<h2 class="reveal">{{ s.title or S.title_faq or 'Frequently asked questions' }}</h2>
+<div class="faq-list" style="margin-top:var(--s5);max-width:720px">
+{% for line in (s.body or S.faq or '').splitlines() if line.strip() and '|' in line %}
+{% set q = line.split('|') %}
+<details class="faq-item reveal" style="--i:{{ loop.index0 }}">
+  <summary>{{ q[0]|trim }}</summary>
+  <p>{{ q[1]|trim }}</p>
+</details>
+{% else %}
+<details class="faq-item reveal"><summary>Is the Free plan really free?</summary><p>Yes. You get 20 GB of personal storage with no payment required.</p></details>
+<details class="faq-item reveal" style="--i:1"><summary>Where are my files stored?</summary><p>On this server’s private disk under your own account folder. They are never sent to third-party cloud object storage.</p></details>
+<details class="faq-item reveal" style="--i:2"><summary>Can the administrator see my files?</summary><p>Super Admins can manage accounts and quotas. File content remains on private storage with ownership enforcement. Treat the server operator as trusted.</p></details>
+{% endfor %}
+</div>

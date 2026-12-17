@@ -1,0 +1,13 @@
+<div class="eyebrow">How it works</div>
+<h2 class="reveal">{{ s.title or S.title_how or 'How it works' }}</h2>
+<div class="steps-grid" style="margin-top:var(--s6)">
+{% set steps = (s.body or S.steps or 'Create account|Register with a free plan and a unique Customer ID.\nUpload files|Drag and drop or select files. Large uploads resume automatically.\nOrganize|Create folders, rename, search, and keep everything tidy.\nAccess anywhere|Sign in from any device and open your private storage.').splitlines() %}
+{% for line in steps if line.strip() %}
+{% set parts = line.split('|') %}
+<div class="step-card reveal" style="--i:{{ loop.index0 }}">
+  <div class="step-num">{{ ic(["user","upload","search","cloud"][loop.index0 % 4],"ic-lg") }}</div><small>STEP {{ "%02d"|format(loop.index) }}</small>
+  <h3>{{ parts[0]|trim }}</h3>
+  <p class="muted">{{ parts[1]|trim if parts|length > 1 else '' }}</p>
+</div>
+{% endfor %}
+</div>

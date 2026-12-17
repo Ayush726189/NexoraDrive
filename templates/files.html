@@ -1,0 +1,120 @@
+{% extends "pro_app.html" if user_is_pro else "app.html" %}{% block body %}
+{% set titles={'all':'My Drive','files':'My Files','recent':'Recent','fav':'Starred','trash':'Recycle Bin'} %}
+<div class="tb"><div class="crumbs">{% if view=='all' %}<a href="/files">My Drive</a>{% for c in crumbs %}<span class="muted">/</span><a href="/files?folder={{ c.id }}">{{ c.name }}</a>{% endfor %}{% else %}{% if collection %}<a href="/collections">Collections</a> / {{ collection.name }}{% elif focus %}File details{% else %}{{ titles[view] }}{% endif %}{% if q %}<span class="muted" style="font-size:14px">· results for “{{ q }}”</span>{% endif %}{% endif %}</div><span class="sp"></span>
+{% if collection %}<a href="/files?view=files" class="btn btn-primary">{{ ic('plus') }}Choose files</a>
+{% elif view!='trash' %}<div class="rel"><button class="btn btn-primary" data-pop="#newmenu">{{ ic('plus') }}New</button><div class="pop" id="newmenu" hidden style="min-width:190px"><button class="mi" data-upload>{{ ic('upload') }}Upload files</button><button class="mi" data-upload-dir>{{ ic('folder') }}Upload folder</button><button class="mi camera-only" data-upload-cam>{{ ic('image') }}Take photo / video</button><button class="mi" data-open="#dlg-newfolder">{{ ic('newfolder') }}Create folder</button></div></div>
+{% if folder_id and user_is_pro %}
+  {% if current_folder and current_folder.is_locked %}
+    {% if folder_id in unlocked_ids %}
+      <form method="post" action="/folder/{{ folder_id }}/relock" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-secondary btn-sm" type="submit">{{ ic('lock') }}Lock again</button></form>
+      <button class="btn btn-secondary btn-sm" data-open="#dlg-remove-pin" data-action="/folder/{{ folder_id }}/unlock-remove">Remove PIN</button>
+    {% else %}
+      <button class="btn btn-primary btn-sm" data-open="#dlg-unlock" data-action="/folder/{{ folder_id }}/unlock">{{ ic('lock') }}Unlock folder</button>
+    {% endif %}
+  {% else %}
+    <button class="btn btn-secondary btn-sm" data-open="#dlg-lock" data-action="/folder/{{ folder_id }}/lock">{{ ic('lock') }}Protect with PIN</button>
+  {% endif %}
+{% elif folder_id and not user_is_pro %}
+  <a class="btn btn-secondary btn-sm" href="/pay" title="Pro feature">{{ ic('lock') }}Protect (Pro)</a>
+{% endif %}
+{% endif %}</div>
+<form class="tb" method="get" id="flt">{% if collection %}<input type="hidden" name="collection" value="{{ collection.id }}">{% endif %}{% if focus %}<a href="/files?view=files" class="btn btn-secondary btn-sm">All files</a>{% endif %}<input type="hidden" name="view" value="{{ view }}">{% if folder_id %}<input type="hidden" name="folder" value="{{ folder_id }}">{% endif %}{% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+<select class="input sel-s" name="type" data-autosubmit="1" aria-label="Filter by type"><option value="">All types</option>{% for k,l in [('image','Images'),('doc','Documents'),('video','Video'),('audio','Audio'),('archive','Archives')] %}<option value="{{ k }}" {{ 'selected' if typ==k }}>{{ l }}</option>{% endfor %}</select>
+<select class="input sel-s" name="sort" data-autosubmit="1" aria-label="Sort"><option value="new" {{ 'selected' if sort=='new' }}>Newest</option><option value="old" {{ 'selected' if sort=='old' }}>Oldest</option><option value="name" {{ 'selected' if sort=='name' }}>Name</option><option value="size" {{ 'selected' if sort=='size' }}>Size</option></select>
+{% if user_is_pro %}
+<input class="input sel-s" type="number" name="min_mb" value="{{ request.args.get('min_mb','') }}" placeholder="Min MB" min="0" step="1" title="Minimum size (MB)" style="width:90px">
+<input class="input sel-s" type="number" name="max_mb" value="{{ request.args.get('max_mb','') }}" placeholder="Max MB" min="0" step="1" title="Maximum size (MB)" style="width:90px">
+<input class="input sel-s" type="date" name="after" value="{{ request.args.get('after','') }}" title="Uploaded after" style="width:140px">
+<input class="input sel-s" type="date" name="before" value="{{ request.args.get('before','') }}" title="Uploaded before" style="width:140px">
+<button class="btn btn-secondary btn-sm" type="submit">Filter</button>
+{% endif %}
+<span class="sp"></span><button type="button" class="btn btn-secondary btn-sm" id="sel-all">{{ ic('check') }}Select all</button><div class="seg" role="group" aria-label="View"><button type="button" data-view="grid" class="on" aria-label="Grid view" title="Grid view">{{ ic('grid') }}</button><button type="button" data-view="list" aria-label="List view" title="List view">{{ ic('list') }}</button></div></form>
+<div class="bulk" id="bulk" hidden><b id="bulk-n"></b><span class="sp"></span>{% if view=='trash' %}<button class="btn btn-secondary btn-sm" data-bulk="restore">{{ ic('check') }}Restore</button><button class="btn btn-danger btn-sm" data-bulk="purge">{{ ic('trash') }}Delete forever</button>
+{% else %}<button class="btn btn-secondary btn-sm" data-collect="selected">{{ ic('layers') }}Collect</button>
+{% if collection %}<button class="btn btn-secondary btn-sm" data-remove-set="{{ collection.id }}">Remove from collection</button>{% endif %}
+<button class="btn btn-secondary btn-sm" data-bulk="download">{{ ic('download') }}Download ZIP</button><button class="btn btn-secondary btn-sm" data-bulk="move">{{ ic('move') }}Move</button><button class="btn btn-secondary btn-sm" data-bulk="fav">{{ ic('star') }}Star</button><button class="btn btn-danger btn-sm" data-bulk="delete">{{ ic('trash') }}Delete</button>{% endif %}</div>
+<form id="bulk-form" method="post" action="/files/bulk"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="op" value=""></form><form id="act-form" method="post" hidden><input type="hidden" name="csrf" value="{{ csrf }}"></form>
+{% if files or folders %}<div class="items grid" id="drive"><div class="hd"><span></span><span></span><span>Name</span><span>Owner</span><span>Modified</span><span>Size</span><span>Type</span><span></span></div>
+{% for d in folders %}
+{% set locked = d.is_locked %}
+{% set open_now = locked and d.id in unlocked_ids %}
+<a class="item" href="{% if locked and not open_now %}#{% else %}/files?folder={{ d.id }}{% endif %}" style="--folder:{{ d.color or '#488ef5' }};--i:{{ [loop.index0,20]|min }}" {% if locked and not open_now %}data-open="#dlg-unlock" data-action="/folder/{{ d.id }}/unlock"{% endif %}>
+<span></span>
+<div class="thumb">{{ ic(user_prefs.folder_icon if user_is_pro else 'folder') }}{% if locked %}<span class="badge" style="position:absolute;bottom:4px;right:4px;font-size:10px;padding:2px 5px">{{ ic('lock') }}</span>{% endif %}</div>
+<div class="info">
+<div class="nm">{{ d.name }}{% if locked %} <span class="muted" style="font-size:12px">· Protected</span>{% endif %}</div>
+<span class="mt">{{ d.n }} item(s){% if open_now %} · Unlocked{% endif %}</span>
+<span class="o">{{ user.full_name or user.username }}</span>
+<span class="o">{{ d.created[:10] }}</span>
+<span class="o">—</span>
+<span class="o">Folder</span>
+</div>
+<span></span>
+</a>
+{% endfor %}
+{% for f in files %}{% set t=ftype(f.ext) %}<div class="item" data-icon="{{ t[0] }}" data-id="{{ f.id }}" data-name="{{ f.name }}" data-ext="{{ f.ext }}" data-kind="{{ t[1] }}" data-size="{{ fmt(f.size) }}" data-date="{{ (f.modified or f.created)[:10] }}" data-fav="{{ f.fav }}" data-trash="{{ 1 if f.deleted_at else 0 }}" style="--i:{{ [loop.index0+folders|length,20]|min }}">
+<input type="checkbox" class="chk" aria-label="Select {{ f.name }}"><div class="thumb open" role="button" tabindex="0" aria-label="Open {{ f.name }}">{% if f.ext in ('jpg','jpeg','png','gif') and not f.deleted_at %}<img loading="lazy" src="/studio/thumb/{{ f.id }}" alt="">{% else %}{{ ic(t[0]) }}{% endif %}</div>
+<div class="info"><div class="nm open" style="cursor:pointer">{% if f.fav %}{{ ic('star','star') }}{% endif %}{{ f.name }}</div><span class="mt">{{ fmt(f.size) }} · {{ f.created[:10] }}</span><span class="o">{{ user.full_name or user.username }}</span><span class="o">{{ (f.deleted_at or f.modified or f.created)[:10] }}</span><span class="o">{{ fmt(f.size) }}</span><span class="o">{{ t[1] }}</span></div>
+<button class="icon-btn kebab" aria-label="Actions for {{ f.name }}" data-tip="Actions">{{ ic('more') }}</button></div>{% endfor %}</div>
+{% if pages>1 %}<div class="row" style="justify-content:center;margin-top:var(--s5)">{% if page>1 %}<a class="btn btn-secondary btn-sm" href="{{ pg_url(page-1) }}">Previous</a>{% endif %}<span class="muted">Page {{ page }} of {{ pages }}</span>{% if page<pages %}<a class="btn btn-secondary btn-sm" href="{{ pg_url(page+1) }}">Next</a>{% endif %}</div>{% endif %}
+{% else %}<div class="card empty">{% if q %}{{ ic('search') }}<h3>No results</h3><p>Nothing matched “{{ q }}”. Try a different name.</p><a class="btn btn-secondary" href="/files">Clear search</a>
+{% elif collection %}{{ ic("layers") }}<h3>{{ 'No matches' if typ else 'Your collection is empty' }}</h3><p>Select files in My Files and choose Collect.</p><a href="/files?view=files" class="btn btn-primary">Browse files</a>
+{% elif view=='trash' %}{{ ic('trash') }}<h3>Recycle Bin is empty</h3><p>Deleted files stay here for {{ S.trash_days }} days before being removed.</p>
+{% elif view=='fav' %}{{ ic('star') }}<h3>No starred files</h3><p>Star important files from their menu to find them quickly.</p>
+{% elif view=='recent' %}{{ ic('eye') }}<h3>No recent files</h3><p>Files you upload will show up here.</p><button class="btn btn-primary" data-upload>Upload files</button>
+{% else %}{{ ic('upload') }}<h3>{{ 'No matching files' if typ else 'This folder is empty' }}</h3><p>Drag and drop files here, or use the buttons below.</p><div class="row" style="justify-content:center"><button class="btn btn-primary" data-upload>{{ ic('upload') }}Upload files</button><button class="btn btn-secondary" data-open="#dlg-newfolder">Create folder</button></div>{% endif %}</div>{% endif %}
+{% endblock %}
+{% block dialogs %}
+
+<dialog id="dlg-remove-pin"><h3>Remove folder protection</h3>
+<p class="muted" style="margin-bottom:var(--s3)">Enter the current PIN to permanently remove password protection from this folder.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f">Current PIN</label>
+<input class="input" type="password" name="pin" required minlength="4" maxlength="32" autocomplete="current-password">
+<div class="row" style="margin-top:var(--s5);justify-content:flex-end">
+<button type="button" class="btn btn-secondary" data-close>Cancel</button>
+<button class="btn btn-danger">Remove protection</button>
+</div></form></dialog>
+
+<dialog id="dlg-share"><h3>Create secure share link</h3>
+<p class="muted" style="margin-bottom:var(--s3)">Pro feature. Optional password, expiry and download limit.</p>
+<form method="post" action="/share/create">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="file_id" id="share-file-id" value="">
+<label class="f">Password (optional)</label>
+<input class="input" type="password" name="password" maxlength="64" autocomplete="new-password" placeholder="Leave blank for no password">
+<label class="f" style="margin-top:var(--s3)">Expires after (days, optional)</label>
+<input class="input" type="number" name="expires_days" min="1" max="365" placeholder="Never">
+<label class="f" style="margin-top:var(--s3)">Max downloads (optional)</label>
+<input class="input" type="number" name="max_downloads" min="1" placeholder="Unlimited">
+<label class="row" style="margin-top:var(--s3)"><input type="checkbox" name="allow_download" value="1" checked> Allow download</label>
+<label class="row"><input type="checkbox" name="allow_preview" value="1" checked> Allow preview</label>
+<div class="row" style="margin-top:var(--s5);justify-content:flex-end">
+<button type="button" class="btn btn-secondary" data-close>Cancel</button>
+<button class="btn btn-primary">Create link</button>
+</div></form></dialog>
+<dialog id="dlg-lock"><h3>Protect folder with PIN</h3>
+<p class="muted" style="margin-bottom:var(--s3)">Pro feature. A separate PIN protects this folder. Files stay private until unlocked.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f">PIN (4–32 characters)</label>
+<input class="input" type="password" name="pin" required minlength="4" maxlength="32" autocomplete="new-password">
+<div class="row" style="margin-top:var(--s5);justify-content:flex-end">
+<button type="button" class="btn btn-secondary" data-close>Cancel</button>
+<button class="btn btn-primary">Lock folder</button>
+</div></form></dialog>
+<dialog id="dlg-unlock"><h3>Unlock folder</h3>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label class="f">Enter PIN</label>
+<input class="input" type="password" name="pin" required minlength="4" maxlength="32" autocomplete="current-password">
+<div class="row" style="margin-top:var(--s5);justify-content:flex-end">
+<button type="button" class="btn btn-secondary" data-close>Cancel</button>
+<button class="btn btn-primary">Unlock</button>
+</div></form></dialog>
+
+<dialog id="dlg-rename"><h3>Rename file</h3><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><label class="f" for="rn">New name (keep the extension)</label><input class="input" id="rn" name="name" required maxlength="120"><div class="row" style="margin-top:var(--s5);justify-content:flex-end"><button type="button" class="btn btn-secondary" data-close>Cancel</button><button class="btn btn-primary">Rename</button></div></form></dialog>
+<dialog id="dlg-move"><h3>Move to folder</h3><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="op" value="move"><label class="f" for="mv">Destination</label><select class="input" id="mv" name="folder"><option value="">My Drive (root)</option>{% for d in allf %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select><div class="row" style="margin-top:var(--s5);justify-content:flex-end"><button type="button" class="btn btn-secondary" data-close>Cancel</button><button class="btn btn-primary">Move</button></div></form></dialog>
+
+
+
+{% include "_preview.html" %}
+{% endblock %}

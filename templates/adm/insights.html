@@ -1,0 +1,18 @@
+{% extends "adm/base.html" %}{% block title %}Drive insights{% endblock %}
+{% block body %}
+<div class="overview insights">
+<div class="between"><div><h1>Drive insights</h1><span class="mu">Storage and recovery across all accounts</span></div>
+<form><select name="days" data-autosubmit="1" aria-label="Activity range">{% for d in (7,30,90) %}<option value="{{ d }}" {{ 'selected' if d==days }}>Last {{ d }} days</option>{% endfor %}</select>
+<a class="b" href="?days={{ days }}&export=csv">Export CSV</a></form></div>
+<div class="meters">{% for k,label,icn in [('upload','Uploads','upload'),('download','Downloads','download'),('backup_created','Personal backups','archive'),('backup_restored','Restores','clock')] %}<div class="panel"><div class="between">{{ label }}<span class="metericon">{{ ic(icn) }}</span></div><strong>{{ events.get(k,0) }}</strong><small>Last {{ days }} days</small></div>{% endfor %}</div>
+<div class="reading">
+<section class="panel"><header class="between"><h2>File storage</h2><b>{{ fmt(total) }}</b></header>
+<p class="mu">Current files and trash, excluding versions and pending uploads.</p>
+{% for label,n,size in sizes %}<div class="summaryrow"><span>{{ label }} · {{ n }}</span><b>{{ fmt(size) }}</b></div>
+<progress value="{{ size }}" max="{{ total or 1 }}" aria-label="{{ label }}"></progress>{% endfor %}</section>
+<section class="panel"><h2>Server backups</h2><p class="mu">Last recorded result for each backup type. Verify the archive again before restoring.</p>
+{% for label,state,stamp in items %}<div class="summaryrow"><div>{{ label }}<small>{{ stamp }}</small></div><b>{{ state }}</b></div>{% endfor %}
+<a class="b o" href="{{ url_for('admin.backup') }}">Manage backups</a>
+<h2 style="margin:28px 0 15px">Workspace totals</h2>
+{% for label,n in [('Collections',sets),('Private notes',notes),('Unexpired links with downloads remaining',active)] %}<div class="summaryrow">{{ label }}<b>{{ n }}</b></div>{% endfor %}
+</section></div></div>{% endblock %}

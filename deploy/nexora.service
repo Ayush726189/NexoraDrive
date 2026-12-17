@@ -1,0 +1,19 @@
+[Unit]
+Description=Nexora Drive
+After=network.target
+
+[Service]
+User=nexora
+WorkingDirectory=/opt/nexora
+Environment=NEXORA_HTTPS=1
+Environment=NEXORA_DB=/var/nexora/data/nexora.db
+Environment=NEXORA_STORAGE=/var/nexora/storage
+Environment=NEXORA_BACKUPS=/mnt/backup/nexora
+Environment=NEXORA_MAX_UPLOAD_MB=256
+EnvironmentFile=/etc/nexora.env
+ExecStart=/opt/nexora/venv/bin/gunicorn --preload -w 3 --worker-class gthread --threads 4 --timeout 600 -b 127.0.0.1:8000 app:app
+Restart=always
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

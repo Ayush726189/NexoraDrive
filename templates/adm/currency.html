@@ -1,0 +1,99 @@
+{% extends "adm/base.html" %}
+{% block title %}Currency Symbol Manager{% endblock %}
+{% block body %}
+<div class="crumb">Admin · General Settings · Currency Symbol Manager</div>
+<div class="row" style="margin-bottom:16px">
+  <h2 style="margin:0">Currency Symbol Manager</h2>
+  <span class="sp"></span>
+  <span class="pill">Display only</span>
+</div>
+
+<p class="mu" style="max-width:720px;margin-bottom:18px">
+  Customize how money amounts appear across the entire platform (homepage pricing, plans, checkout, admin revenue, invoices, history).
+  <b>This does not convert currencies or change stored payment amounts</b> — it only changes the display symbol and formatting.
+</p>
+
+<div class="grid g2" style="align-items:start">
+  <form method="post" class="panel" id="cur-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="save">
+
+    <p><label>Custom Currency Symbol * <span class="mu">— ₹ $ € £ ¥ AED NEX …</span><br>
+      <input name="currency_symbol" id="cur-sym" value="{{ L.currency_symbol }}" maxlength="16" required
+             style="font-size:1.25rem;font-weight:700;width:12rem" autocomplete="off">
+    </label></p>
+
+    <p><label>Currency Code <span class="mu">— informational label (INR, USD, AED…)</span><br>
+      <input name="currency_code" id="cur-code" value="{{ L.currency_code }}" maxlength="8"
+             style="text-transform:uppercase;width:8rem" pattern="[A-Za-z0-9]{0,8}">
+    </label></p>
+
+    <p><label>Symbol Position<br>
+      <select name="currency_position" id="cur-pos">
+        <option value="before" {{ 'selected' if L.currency_position!='after' }}>Before amount (₹1,000)</option>
+        <option value="after" {{ 'selected' if L.currency_position=='after' }}>After amount (1,000 ₹)</option>
+      </select>
+    </label></p>
+
+    <div class="row" style="flex-wrap:wrap;gap:12px">
+      <label>Thousands Separator<br>
+        <select name="currency_thousands" id="cur-thou">
+          <option value="," {{ 'selected' if L.currency_thousands==',' }}>, (1,000)</option>
+          <option value="." {{ 'selected' if L.currency_thousands=='.' }}>. (1.000)</option>
+          <option value=" " {{ 'selected' if L.currency_thousands==' ' }}>Space (1 000)</option>
+          <option value="'" {{ 'selected' if L.currency_thousands=="'" }}>' (1'000)</option>
+          <option value="" {{ 'selected' if L.currency_thousands=='' }}>None (1000)</option>
+        </select>
+      </label>
+      <label>Decimal Separator<br>
+        <select name="currency_decimal" id="cur-dec">
+          <option value="." {{ 'selected' if L.currency_decimal!=' ,' and L.currency_decimal!=',' }}>. (1.50)</option>
+          <option value="," {{ 'selected' if L.currency_decimal==',' }}>, (1,50)</option>
+        </select>
+      </label>
+      <label>Decimal Places<br>
+        <select name="currency_decimals" id="cur-places">
+          {% for n in range(5) %}
+          <option value="{{ n }}" {{ 'selected' if (L.currency_decimals|int)==n }}>{{ n }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="row" style="margin-top:18px;gap:10px;flex-wrap:wrap">
+      <button type="submit">Save Changes</button>
+      <button type="submit" name="action" value="reset" class="o" data-confirm="Reset currency display to defaults (₹ / INR)?">Reset to Default</button>
+    </div>
+  </form>
+
+  <div class="panel">
+    <b>Live Preview</b>
+    <p class="mu" style="margin:6px 0 12px">Updates as you type — not saved until you click Save.</p>
+    <table class="table" style="width:100%">
+      <thead><tr><th>Amount</th><th>Preview</th></tr></thead>
+      <tbody id="cur-preview">
+        {% for n, p in previews %}
+        <tr data-amt="{{ n }}"><td>{{ n }}</td><td class="prev-cell"><b>{{ p }}</b></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="mu" style="margin-top:14px;font-size:12px">
+      Current saved: <b>{{ L.currency_symbol }}</b>
+      · code <b>{{ L.currency_code }}</b>
+      · {{ 'after' if L.currency_position=='after' else 'before' }} amount
+    </p>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:16px">
+  <b>Quick symbols</b>
+  <p class="mu">Click to fill the symbol field (still requires Save).</p>
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+    {% for s in ['₹','$','€','£','¥','AED','INR','USD','NEX','CHF','₩','₽'] %}
+    <button type="button" class="o cur-quick" data-sym="{{ s }}">{{ s }}</button>
+    {% endfor %}
+  </div>
+</div>
+
+<script defer src="/static/currency.js"></script>
+{% endblock %}

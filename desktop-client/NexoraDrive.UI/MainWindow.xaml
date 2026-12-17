@@ -1,0 +1,69 @@
+<Window x:Class="NexoraDrive.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NEXORA Drive" Height="520" Width="420"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize"
+        Background="#0F1115">
+  <Window.Resources>
+    <Style TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#E8EAED"/>
+      <Setter Property="FontFamily" Value="Segoe UI"/>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="#1A73E8"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Padding" Value="12,6"/>
+      <Setter Property="Margin" Value="4"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+  </Window.Resources>
+
+  <Grid Margin="16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <!-- Header -->
+    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+      <Ellipse Width="36" Height="36" Fill="#1A73E8" Margin="0,0,10,0"/>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Text="TitleText" Text="NEXORA Drive" FontSize="18" FontWeight="SemiBold"/>
+        <TextBlock x:Name="StatusText" Text="Not signed in" FontSize="12" Foreground="#9AA0A6"/>
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Account / usage -->
+    <Border Grid.Row="1" Background="#1C1F26" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock x:Name="UserText" Text="—" FontWeight="SemiBold"/>
+        <TextBlock x:Name="PlanText" Text="" FontSize="12" Foreground="#9AA0A6" Margin="0,2,0,6"/>
+        <ProgressBar x:Name="UsageBar" Height="6" Minimum="0" Maximum="100" Value="0"
+                     Background="#2A2F3A" Foreground="#1A73E8"/>
+        <TextBlock x:Name="UsageText" Text="" FontSize="11" Foreground="#9AA0A6" Margin="0,4,0,0"/>
+      </StackPanel>
+    </Border>
+
+    <!-- Activity list -->
+    <Border Grid.Row="2" Background="#1C1F26" CornerRadius="8" Padding="8">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Recent activity" FontWeight="SemiBold" Margin="4,4,4,8"/>
+        <ListBox x:Name="ActivityList" Background="Transparent" BorderThickness="0"
+                 Foreground="#E8EAED" FontSize="12"/>
+      </DockPanel>
+    </Border>
+
+    <!-- Actions -->
+    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="BtnPause" Content="Pause" Click="BtnPause_Click"/>
+      <Button x:Name="BtnOpenFolder" Content="Open folder" Click="BtnOpenFolder_Click"/>
+      <Button x:Name="BtnWeb" Content="Web dashboard" Click="BtnWeb_Click"/>
+      <Button x:Name="BtnSettings" Content="Settings" Click="BtnSettings_Click"/>
+      <Button x:Name="BtnSignOut" Content="Sign out" Click="BtnSignOut_Click"/>
+    </StackPanel>
+  </Grid>
+</Window>

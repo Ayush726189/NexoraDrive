@@ -1,0 +1,101 @@
+{% extends "adm/base.html" %}
+{% block title %}Desktop App — NEXORA Admin{% endblock %}
+{% block body %}
+<div class="page-head">
+  <h1>NEXORA Drive for Desktop</h1>
+  <p class="muted">Control availability, version requirements, device limits and registered devices.</p>
+</div>
+
+<form method="post" class="card" style="margin-bottom:1.5rem">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2 style="margin-top:0">Application Settings</h2>
+
+  <label class="row">
+    <input type="checkbox" name="desktop_enabled" value="1" {% if S.desktop_enabled == '1' %}checked{% endif %}>
+    <span>Desktop application enabled</span>
+  </label>
+
+  <div class="grid-2" style="margin-top:1rem">
+    <label>Minimum supported version
+      <input type="text" name="desktop_min_version" value="{{ S.desktop_min_version or '1.0.0' }}" placeholder="1.0.0">
+    </label>
+    <label>Latest version
+      <input type="text" name="desktop_latest_version" value="{{ S.desktop_latest_version or '1.0.0' }}" placeholder="1.0.0">
+    </label>
+  </div>
+
+  <label>Installer download URL
+    <input type="url" name="desktop_download_url" value="{{ S.desktop_download_url or '' }}" placeholder="https://your-server/static/NexoraDriveSetup.exe">
+  </label>
+
+  <div class="grid-2">
+    <label>Max devices (Free plan)
+      <input type="number" name="desktop_max_devices_free" min="1" max="50" value="{{ S.desktop_max_devices_free or 1 }}">
+    </label>
+    <label>Max devices (Pro plan)
+      <input type="number" name="desktop_max_devices_pro" min="1" max="50" value="{{ S.desktop_max_devices_pro or 5 }}">
+    </label>
+  </div>
+
+  <label>Changelog / update notes
+    <textarea name="desktop_changelog" rows="3">{{ S.desktop_changelog or '' }}</textarea>
+  </label>
+
+  <button type="submit" class="btn primary">Save settings</button>
+</form>
+
+<div class="card">
+  <h2 style="margin-top:0">Registered Devices</h2>
+  {% if not devices %}
+  <p class="muted">No devices registered yet.</p>
+  {% else %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Device</th>
+          <th>Platform</th>
+          <th>App ver</th>
+          <th>Last seen</th>
+          <th>IP</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in devices %}
+        <tr>
+          <td>
+            <strong>{{ d.username }}</strong><br>
+            <span class="muted">{{ d.email }}</span>
+          </td>
+          <td>{{ d.device_name }}<br><code class="muted">{{ d.device_id[:12] }}…</code></td>
+          <td>{{ d.platform }}</td>
+          <td>{{ d.app_version or '—' }}</td>
+          <td>{{ d.last_seen or '—' }}</td>
+          <td>{{ d.last_ip or '—' }}</td>
+          <td>
+            {% if d.revoked_at %}
+              <span class="badge danger">Revoked</span>
+            {% else %}
+              <span class="badge ok">Active</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if not d.revoked_at %}
+            <form method="post" action="{{ url_for('admin.desktop_revoke_device', device_id=d.device_id) }}"
+                  data-confirm="Revoke this device? The user will be signed out.">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <button type="submit" class="btn small danger">Revoke</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

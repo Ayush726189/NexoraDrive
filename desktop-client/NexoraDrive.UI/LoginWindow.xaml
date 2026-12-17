@@ -1,0 +1,24 @@
+<Window x:Class="NexoraDrive.UI.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sign in to NEXORA Drive" Height="380" Width="380"
+        WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
+        Background="#0F1115">
+  <StackPanel Margin="24">
+    <TextBlock Text="NEXORA Drive" FontSize="22" FontWeight="Bold" Foreground="#E8EAED" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+    <TextBlock Text="Sign in with your NEXORA account" FontSize="13" Foreground="#9AA0A6" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+
+    <TextBlock Text="Server URL" Foreground="#9AA0A6" FontSize="12"/>
+    <TextBox x:Name="ServerBox" Margin="0,4,0,12" Padding="8" Background="#1C1F26" Foreground="#E8EAED" BorderBrush="#2A2F3A"/>
+
+    <TextBlock Text="Username or email" Foreground="#9AA0A6" FontSize="12"/>
+    <TextBox x:Name="UserBox" Margin="0,4,0,12" Padding="8" Background="#1C1F26" Foreground="#E8EAED" BorderBrush="#2A2F3A"/>
+
+    <TextBlock Text="Password" Foreground="#9AA0A6" FontSize="12"/>
+    <PasswordBox x:Name="PassBox" Margin="0,4,0,16" Padding="8" Background="#1C1F26" Foreground="#E8EAED" BorderBrush="#2A2F3A"/>
+
+    <TextBlock x:Name="ErrorText" Foreground="#EA4335" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+    <Button x:Name="BtnLogin" Content="Sign in" Click="BtnLogin_Click" Padding="12,10" Background="#1A73E8" Foreground="White" BorderThickness="0"/>
+  </StackPanel>
+</Window>

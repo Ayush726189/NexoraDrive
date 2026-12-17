@@ -1,0 +1,3 @@
+{% extends "adm/base.html" %}{% block body %}<form method="post" class="panel"><input type="hidden" name="csrf" value="{{ csrf }}"><b>System settings</b> <span class="mu">(applied immediately)</span>
+<p><label><input type="checkbox" name="registration_open" {{ 'checked' if L.registration_open=='1' }}> Registration open</label> &nbsp; <label><input type="checkbox" name="maintenance" {{ 'checked' if L.maintenance=='1' }}> Maintenance mode</label></p>
+{% for k in keys %}<p><label>{{ k }}<br>{% if k in ('privacy','terms','allowed_types') %}<textarea name="{{ k }}" rows="3">{{ L[k] }}</textarea>{% else %}<input name="{{ k }}" value="{{ L[k] }}" size="40">{% endif %}</label></p>{% endfor %}<button>Save settings</button></form>{% endblock %}

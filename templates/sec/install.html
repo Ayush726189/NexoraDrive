@@ -1,0 +1,2 @@
+<div class="card reveal" style="display:grid;gap:var(--s3);justify-items:{{ 'center' if s.align=='center' else 'start' }}"><div class="fic">{{ ic('download','ic-lg') }}</div><h2>{{ s.title or S.install_title }}</h2><p class="muted" style="max-width:620px">{{ s.body or S.install_text }}</p>
+<div class="row"><button class="btn btn-primary btn-lg" data-install hidden>{{ ic('download') }}{{ S.install_title }}</button><span class="badge soft" data-installed hidden>Already installed</span></div><div class="muted" data-install-help hidden style="font-size:14px"></div></div>

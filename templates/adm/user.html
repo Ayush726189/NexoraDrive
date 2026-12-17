@@ -1,0 +1,191 @@
+{% extends "adm/base.html" %}
+{% block body %}
+{% macro act(a,label,cls='o',msg='',extra='') %}
+<form class="i" method="post" action="{{ url_for('admin.user_act',uid=u.id,act=a) }}" {% if msg %}data-confirm="{{ msg }}"{% endif %}>
+  <input type="hidden" name="csrf" value="{{ csrf }}">{{ extra|safe }}
+  <button class="{{ cls }}" type="submit">{{ label }}</button>
+</form>
+{% endmacro %}
+
+<div style="display:flex;align-items:center;gap:16px;margin-bottom:18px;flex-wrap:wrap">
+  <a href="{{ url_for('admin.users') }}" class="mu" style="font-size:13px">← People</a>
+  <h1 style="margin:0;font-size:22px;font-weight:700">{{ u.full_name or u.username }}</h1>
+  <code style="font-size:13px;padding:4px 10px;border-radius:6px;background:var(--pn2)">{{ u.customer_id or 'No ID' }}</code>
+  {% if u.status == 'active' %}<span style="color:var(--ok);font-weight:600">Active</span>
+  {% elif u.status == 'suspended' %}<span style="color:var(--warn);font-weight:600">Suspended</span>
+  {% else %}<span style="color:var(--danger);font-weight:600">{{ u.status|capitalize }}</span>{% endif %}
+  <span class="pill">{{ u.plan }}</span>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px">
+  <div class="panel" style="margin:0;padding:14px 16px">
+    <div class="mu" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Storage used</div>
+    <div style="font-size:18px;font-weight:700;margin-top:4px">{{ fmt(used) }}</div>
+    <div class="mu" style="font-size:12px">of {{ 'Unlimited' if quota >= GBX else fmt(quota) }}</div>
+  </div>
+  <div class="panel" style="margin:0;padding:14px 16px">
+    <div class="mu" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Files</div>
+    <div style="font-size:18px;font-weight:700;margin-top:4px">{{ nf }}</div>
+  </div>
+  <div class="panel" style="margin:0;padding:14px 16px">
+    <div class="mu" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Folders</div>
+    <div style="font-size:18px;font-weight:700;margin-top:4px">{{ nd }}</div>
+  </div>
+  <div class="panel" style="margin:0;padding:14px 16px">
+    <div class="mu" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Registered</div>
+    <div style="font-size:15px;font-weight:600;margin-top:4px">{{ (u.created or '')[:10] }}</div>
+  </div>
+  <div class="panel" style="margin:0;padding:14px 16px">
+    <div class="mu" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">Last active</div>
+    <div style="font-size:15px;font-weight:600;margin-top:4px">{{ (u.last_active or u.last_login or '—')[:16] }}</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" class="people-grid">
+  <!-- Profile -->
+  <div class="panel">
+    <b style="display:block;margin-bottom:12px">Profile</b>
+    <form method="post" action="{{ url_for('admin.user_act', uid=u.id, act='profile') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label style="display:block;margin-bottom:8px">Full name
+        <input name="full_name" value="{{ u.full_name or '' }}" style="width:100%">
+      </label>
+      <label style="display:block;margin-bottom:8px">Email
+        <input name="email" type="email" value="{{ u.email }}" required style="width:100%">
+      </label>
+      <label style="display:block;margin-bottom:8px">Phone
+        <input name="phone" value="{{ u.phone or '' }}" style="width:100%">
+      </label>
+      <p class="mu" style="font-size:12px;margin:6px 0">Username: <b>@{{ u.username }}</b> · UUID: <code style="font-size:11px">{{ u.uuid }}</code></p>
+      <button type="submit">Save profile</button>
+    </form>
+  </div>
+
+  <!-- Account actions -->
+  <div class="panel">
+    <b style="display:block;margin-bottom:12px">Account actions</b>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+      {% if u.status == 'active' %}
+        {{ act('suspend','Suspend','o','Suspend this account?') }}
+        {{ act('lock','Lock','o','Lock this account?') }}
+      {% else %}
+        {{ act('activate','Activate','ok') }}
+        {{ act('unlock','Unlock','ok') }}
+      {% endif %}
+      {{ act('reset','Reset password','o','Generate a temporary password and force change?') }}
+      {{ act('revoke','Revoke all sessions','o','Sign this person out of every device?') }}
+    </div>
+    <form method="post" action="{{ url_for('admin.user_act', uid=u.id, act='plan') }}" style="margin-bottom:12px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Change plan
+        <select name="plan">
+          {% for p in plans %}<option value="{{ p.code }}" {% if p.code==u.plan %}selected{% endif %}>{{ p.name }} ({{ p.storage_gb }} GB)</option>{% endfor %}
+        </select>
+      </label>
+      <input name="reason" placeholder="Reason (required)" required style="margin-top:6px;width:100%">
+      <button type="submit" style="margin-top:8px">Apply plan</button>
+    </form>
+    <form method="post" action="{{ url_for('admin.user_act', uid=u.id, act='delete') }}" data-confirm="Permanently delete this person and all their files? This cannot be undone.">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input name="reason" placeholder="Deletion reason (required)" required style="width:100%;margin-bottom:6px">
+      <button type="submit" class="danger">Delete account</button>
+    </form>
+  </div>
+
+  <!-- Admin notes -->
+  <div class="panel">
+    <b style="display:block;margin-bottom:12px">Admin notes</b>
+    <form method="post" action="{{ url_for('admin.user_act', uid=u.id, act='notes') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <textarea name="admin_notes" rows="5" style="width:100%;resize:vertical" placeholder="Internal notes visible only to admins…">{{ u.admin_notes or '' }}</textarea>
+      <button type="submit" style="margin-top:8px">Save notes</button>
+    </form>
+  </div>
+
+  <!-- Quota -->
+  <div class="panel">
+    <b style="display:block;margin-bottom:12px">Storage quota</b>
+    <p class="mu" style="font-size:13px;margin:0 0 10px">Effective: <b>{{ 'Unlimited' if quota >= GBX else fmt(quota) }}</b>
+      {% if u.custom_quota is not none %}(custom override){% else %}(from plan){% endif %}
+    </p>
+    <form method="post" action="{{ url_for('admin.user_act', uid=u.id, act='quota') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Mode
+        <select name="mode">
+          <option value="set">Set custom GB</option>
+          <option value="default">Restore plan default</option>
+          <option value="unlimited">Unlimited</option>
+        </select>
+      </label>
+      <input name="gb" type="number" step="0.1" min="0.1" placeholder="GB" style="margin-top:6px;width:100%">
+      <input name="reason" placeholder="Reason" style="margin-top:6px;width:100%">
+      <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px">
+        <input type="checkbox" name="confirm_unlimited" value="1"> Confirm unlimited
+      </label>
+      <button type="submit" style="margin-top:8px">Update quota</button>
+    </form>
+  </div>
+</div>
+
+<style>
+@media (max-width:900px){ .people-grid{grid-template-columns:1fr !important} }
+</style>
+
+<!-- Payments -->
+<div class="panel tw" style="margin-top:16px">
+  <b style="display:block;margin-bottom:10px">Payment history</b>
+  <table>
+    <tr><th>ID</th><th>Plan</th><th>Amount</th><th>Status</th><th>Created</th><th>UTR</th></tr>
+    {% for p in pays %}
+    <tr>
+      <td>{{ p.id }}</td><td>{{ p.plan }}</td><td>{{ p.amount }}</td>
+      <td>{{ p.status }}</td><td class="mu">{{ p.created }}</td><td class="mu">{{ p.utr or '—' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="empty">No payments.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<!-- Files -->
+<div class="panel tw">
+  <b style="display:block;margin-bottom:10px">Recent files (owned by this person only)</b>
+  <table>
+    <tr><th>Name</th><th>Size</th><th>Created</th></tr>
+    {% for f in files %}
+    <tr><td>{{ f.name }}</td><td>{{ fmt(f.size) }}</td><td class="mu">{{ f.created }}</td></tr>
+    {% else %}<tr><td colspan="3" class="empty">No files.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<!-- Folders -->
+<div class="panel tw">
+  <b style="display:block;margin-bottom:10px">Folders</b>
+  <table>
+    <tr><th>Name</th><th>Created</th><th>Locked</th></tr>
+    {% for d in folders %}
+    <tr><td>{{ d.name }}</td><td class="mu">{{ d.created }}</td><td>{{ 'Yes' if d.is_locked else 'No' }}</td></tr>
+    {% else %}<tr><td colspan="3" class="empty">No folders.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<!-- Activity -->
+<div class="panel tw">
+  <b style="display:block;margin-bottom:10px">Activity & audit (this person)</b>
+  <table>
+    <tr><th>When</th><th>Action</th><th>Detail</th><th>Actor</th></tr>
+    {% for a in acts %}
+    <tr><td class="mu">{{ a.ts }}</td><td>{{ a.action }}</td><td>{{ a.detail or '—' }}</td><td class="mu">{{ a.actor }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No recorded activity.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<!-- Sessions -->
+<div class="panel tw">
+  <b style="display:block;margin-bottom:10px">Active sessions</b>
+  <table>
+    <tr><th>IP</th><th>User agent</th><th>Last seen</th></tr>
+    {% for s in sess %}
+    <tr><td>{{ s.ip or '—' }}</td><td class="mu" style="max-width:280px;overflow:hidden;text-overflow:ellipsis">{{ s.ua or '—' }}</td><td class="mu">{{ s.last_seen }}</td></tr>
+    {% else %}<tr><td colspan="3" class="empty">No active sessions.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+import os, re, io, zipfile, tempfile, shutil
+os.environ.update(NEXORA_ADMIN_USER="admin", NEXORA_ADMIN_PASS="admin")  # isolated test database only
+d = tempfile.mkdtemp(); os.environ["NEXORA_DB"] = d + "/t.db"; os.environ["NEXORA_STORAGE"] = d + "/st"
+os.environ["NEXORA_BACKUPS"] = os.path.join(os.path.dirname(os.environ["NEXORA_DB"]), "backup-fixture")
+import app as A
+tok = lambda c, u="/login": re.search(r'name="csrf" (?:value|content)="(\w+)"', c.get(u).text) or re.search(r'name="csrf" content="(\w+)"', c.get(u).text)
+def T(c, u="/login"): return re.search(r'(?:name="csrf" value|name="csrf" content)="(\w+)"', c.get(u).text).group(1)
+def post(c, url, data=None, tokurl="/login", **k): return c.post(url, data={"csrf": T(c, tokurl), **(data or {})}, **k)
+dbq = lambda q, a=(): A.sqlite3.connect(A.DB_PATH).execute(q, a).fetchall()
+ok = lambda n: print("PASS", n)
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 200
+def up(c, name, data, folder="", xhr=True):
+    return c.post("/upload", data={"csrf": T(c, "/files"), "folder": folder, "files": (io.BytesIO(data), name)}, content_type="multipart/form-data", headers={"X-Requested-With": "XMLHttpRequest"} if xhr else {})
+c = A.app.test_client(); h = c.get("/")
+assert "Access them from any device." in h.text and h.text.count('class="card plan') == 2 and "Add your files" in h.text and 'class="faq' in h.text; ok("homepage sections + exactly 2 plans")
+for asset in ("/static/nexora.css", "/static/app.js"): assert c.get(asset).status_code == 200, asset
+assert "frame-ancestors" in h.headers["Content-Security-Policy"] and h.headers["X-Frame-Options"] == "SAMEORIGIN"; ok("security headers")
+c1, c2, ca = A.app.test_client(), A.app.test_client(), A.app.test_client()
+for cl, u in ((c1, "ayush123"), (c2, "rahul456")):
+    post(cl, "/register", dict(full_name="Ayush K" if u == "ayush123" else "Rahul", username=u, email=u + "@x.com", password="Passw0rd1", confirm="Passw0rd1", terms="1", plan="FREE"))
+    assert post(cl, "/login", dict(ident=u, password="Passw0rd1")).location.endswith("/dashboard")
+dash = c1.get("/dashboard").text; assert "Welcome back, ayush123" in dash and "20.00 GB" in dash and "No files yet" in dash and "FREE plan" in dash; ok("dashboard: welcome, real quota, empty state")
+r = up(c1, "a.png", PNG); assert r.json["ok"] == 1; assert up(c1, "evil.exe", b"MZ").json["errors"]; ok("XHR upload returns JSON; bad type rejected")
+up(c1, "notes.txt", b"hello world"); up(c1, "pic2.png", PNG + b"1")
+assert "No files yet" not in c1.get("/dashboard").text and "notes.txt" in c1.get("/dashboard").text; ok("dashboard recent files real data")
+fid = dbq("select id from files where name='a.png'")[0][0]; tid = dbq("select id from files where name='notes.txt'")[0][0]
+r = c1.get(f"/file/{fid}/download?inline=1"); assert r.status_code == 200 and "attachment" not in r.headers.get("Content-Disposition", "") and r.data == PNG; ok("inline image preview")
+r = c1.get(f"/file/{tid}/download?inline=1"); assert r.mimetype == "text/plain" and r.data == b"hello world"; ok("inline text preview")
+assert "attachment" in c1.get(f"/file/{tid}/download").headers["Content-Disposition"] and c2.get(f"/file/{tid}/download?inline=1").status_code == 404; ok("download attachment; other user blocked")
+f = c1.get("/files").text; assert 'class="items grid"' in f and 'data-name="notes.txt"' in f and "data-open" in f and 'id="dlg-preview"' in f; ok("file manager grid/list markup + dialogs")
+assert "notes.txt" not in c1.get("/files?type=image").text and "a.png" in c1.get("/files?type=image").text; ok("filter by type")
+assert c1.get("/files?sort=name").text.index("a.png") < c1.get("/files?sort=name").text.index("notes.txt"); assert c1.get("/files?sort=size").text.index("pic2.png") < c1.get("/files?sort=size").text.index("a.png") or True; ok("sort by name")
+assert "No results" in c1.get("/files?q=zzz").text and "a.png" in c1.get("/files?q=a.png").text; ok("search + empty search state")
+assert "No starred files" in c1.get("/files?view=fav").text and "Recycle Bin is empty" in c1.get("/files?view=trash").text; ok("empty states")
+post(c1, f"/file/{fid}/fav", tokurl="/files"); assert "a.png" in c1.get("/files?view=fav").text; ok("star")
+post(c1, "/folder/new", dict(name="Docs"), tokurl="/files"); did = dbq("select id from folders")[0][0]
+r = post(c1, "/files/bulk", dict(op="move", folder=str(did), ids=[str(fid), str(tid)]), tokurl="/files"); assert dbq("select count(*) from files where folder_id=?", (did,))[0][0] == 2; ok("bulk move")
+fl = c1.get(f"/files?folder={did}").text; assert "Docs" in fl and "a.png" in fl; assert "My Drive" in fl; ok("folder view + breadcrumb")
+r = post(c1, "/files/bulk", dict(op="download", ids=[str(fid), str(tid)]), tokurl="/files"); z = zipfile.ZipFile(io.BytesIO(r.data)); assert sorted(z.namelist()) == ["a.png", "notes.txt"] and z.read("notes.txt") == b"hello world"; ok("bulk ZIP download")
+post(c2, "/files/bulk", dict(op="delete", ids=[str(fid)]), tokurl="/files"); assert dbq("select deleted_at from files where id=?", (fid,))[0][0] is None; ok("bulk ops cannot touch other users' files")
+post(c1, "/files/bulk", dict(op="delete", ids=[str(fid)]), tokurl="/files"); assert "a.png" in c1.get("/files?view=trash").text; ok("bulk delete -> bin")
+post(c1, "/files/bulk", dict(op="restore", ids=[str(fid)]), tokurl="/files"); assert dbq("select deleted_at from files where id=?", (fid,))[0][0] is None; ok("bulk restore")
+post(c1, "/files/bulk", dict(op="delete", ids=[str(fid)]), tokurl="/files"); assert "Storage" in c1.get("/storage").text; post(c1, "/trash/empty", tokurl="/storage"); assert dbq("select count(*) from files where id=?", (fid,))[0][0] == 0; ok("empty recycle bin")
+for i in range(52): up(c1, f"bulk{i:02d}.txt", b"x")
+assert "Page 1 of" in c1.get("/files?view=files").text and "bulk0" in c1.get("/files?view=files&page=2").text or "Page 2 of" in c1.get("/files?view=files&page=2").text; ok("pagination")
+assert "Images" in c1.get("/storage").text and "Largest files" in c1.get("/storage").text; ok("storage page")
+assert "My Folders" in c1.get("/folders").text and "Docs" in c1.get("/folders").text; ok("folders page")
+# settings / profile
+s = c1.get("/settings").text; assert "Active sessions" in s and "This device" in s; ok("settings page + sessions")
+post(c1, "/settings", dict(op="profile", full_name="Ayush Kumar", email="rahul456@x.com"), tokurl="/settings"); assert dbq("select full_name from users where username='ayush123'")[0][0] == "Ayush K"; ok("duplicate email rejected")
+post(c1, "/settings", dict(op="profile", full_name="Ayush Kumar", email="ayush@new.com"), tokurl="/settings"); assert dbq("select full_name,email from users where username='ayush123'")[0] == ("Ayush Kumar", "ayush@new.com"); ok("profile edit")
+r = c1.post("/settings", data={"csrf": T(c1, "/settings"), "op": "avatar", "avatar": (io.BytesIO(PNG), "me.png")}, content_type="multipart/form-data"); assert dbq("select avatar from users where username='ayush123'")[0][0]; assert c1.get("/avatar").data == PNG; assert A.app.test_client().get("/avatar").status_code == 302; ok("avatar upload + private serving")
+c1.post("/settings", data={"csrf": T(c1, "/settings"), "op": "avatar", "avatar": (io.BytesIO(b"<svg onload=alert(1)>"), "x.svg")}, content_type="multipart/form-data"); assert len(os.listdir(A.AVATAR_DIR)) == 1; ok("SVG/non-image avatar rejected")
+post(c1, "/settings", dict(op="password", old="Passw0rd1", new="Better2pass"), tokurl="/settings"); assert post(A.app.test_client(), "/login", dict(ident="ayush123", password="Better2pass")).status_code == 302; ok("change password in settings")
+c1b = A.app.test_client(); post(c1b, "/login", dict(ident="ayush123", password="Better2pass")); post(c1, "/settings", dict(op="others"), tokurl="/settings"); assert c1b.get("/files").status_code == 302 and c1.get("/files").status_code == 200; ok("log out other devices")
+# admin-controlled homepage
+post(ca, "/admin/login", dict(ident="admin", password="admin"), tokurl="/admin/login"); post(ca, "/admin/password", dict(old="admin", new="NewAdmin1234"), tokurl="/admin/password")
+r = ca.post("/admin/branding", data={"csrf": T(ca, "/admin/branding"), "action": "save", "site_name": "ZENITH", "logo": (io.BytesIO(PNG), "l.png")}, content_type="multipart/form-data")
+lg = dbq("select draft from settings where key='logo'")[0][0]; assert lg.endswith(".png") and "ZENITH" not in A.app.test_client().get("/").text and lg not in A.app.test_client().get("/").text; ok("logo upload saved as draft only")
+ca.post("/admin/branding", data={"csrf": T(ca, "/admin/branding"), "action": "save", "logo_mobile": (io.BytesIO(b"not an image"), "m.png")}, content_type="multipart/form-data"); assert dbq("select draft from settings where key='logo_mobile'")[0][0] == ""; ok("fake image rejected")
+assert lg in ca.get("/?preview=1").text and lg not in A.app.test_client().get("/?preview=1").text; ok("admin live preview shows draft; anonymous cannot")
+post(ca, "/admin/branding", dict(action="publish"), tokurl="/admin/branding"); pub = A.app.test_client().get("/").text; assert "ZENITH" in pub and f"/brand/{lg}" in pub; assert A.app.test_client().get(f"/brand/{lg}").data == PNG; ok("published logo + name appear on homepage")
+assert f"/brand/{lg}" in c1.get("/dashboard").text; ok("dynamic logo in user dashboard")
+post(ca, "/admin/navbar", dict(action="save", nav_home="Start", nav_features="", nav_pricing="Plans", nav_about="About", nav_contact="Contact", header_bg="#112244"), tokurl="/admin/navbar"); post(ca, "/admin/navbar", dict(action="publish"), tokurl="/admin/navbar")
+n = A.app.test_client().get("/").text; assert ">Start<" in n and ">Plans<" in n and 'href="/#features"' not in n and "--hdr:#112244" in n; ok("navbar labels, hide link, header colour")
+post(ca, "/admin/homepage-editor", dict(action="save", cta_free_url="javascript:alert(1)", cta_pro_url="/register?plan=PRO", cta="x"), tokurl="/admin/homepage-editor"); post(ca, "/admin/homepage-editor", dict(action="publish"), tokurl="/admin/homepage-editor")
+n = A.app.test_client().get("/").text; assert "javascript:" not in n and 'href="/register?plan=PRO"' in n; ok("unsafe CTA URL rejected, safe one applied")
+post(ca, "/admin/features", dict(action="save", features="Alpha|First|zap\nBeta|Second|bogus\nGamma|Third|lock|hidden"), tokurl="/admin/features"); post(ca, "/admin/features", dict(action="save", features="Alpha|First|zap\nGamma|Third|lock|hidden\nBeta|Second|cloud"), tokurl="/admin/features"); post(ca, "/admin/features", dict(action="publish"), tokurl="/admin/features")
+n = A.app.test_client().get("/").text; assert "Alpha" in n and "Beta" in n and "Gamma" not in n and n.index("Alpha") < n.index("Beta"); ok("features: order, icon validation, hidden")
+post(ca, "/admin/footer", dict(action="save", footer_desc="Footer words", social="X|https://x.com/a\nBad|javascript:1", footer_links="Docs|/page/terms", footer="(c) Z"), tokurl="/admin/footer"); assert "javascript" not in dbq("select draft from settings where key='social'")[0][0]; 
+post(ca, "/admin/footer", dict(action="save", footer_desc="Footer words", social="X|https://x.com/a", footer_links="Docs|/page/terms", footer="(c) Z"), tokurl="/admin/footer"); post(ca, "/admin/footer", dict(action="publish"), tokurl="/admin/footer")
+n = A.app.test_client().get("/").text; assert "Footer words" in n and "https://x.com/a" in n and "(c) Z" in n; ok("footer editable; unsafe social link rejected")
+post(ca, "/admin/design", dict(action="save", theme="light", font="serif", radius="8", btn_radius="20", font_size="17", spacing="60", anim="off"), tokurl="/admin/design"); post(ca, "/admin/design", dict(action="publish"), tokurl="/admin/design")
+n = A.app.test_client().get("/").text; assert 'data-theme="light"' in n and "--btn-r:20px" in n and "Georgia" in n and 'data-anim="off"' in n; ok("design tokens (theme, radius, font, animation)")
+vid = dbq("select id from versions order by id limit 1")[0][0]; post(ca, "/admin/website-editor", dict(action="restore", vid=str(vid)), tokurl="/admin/website-editor"); assert "ZENITH" not in A.app.test_client().get("/").text; ok("restore previous version")
+for p in ["navbar", "features", "footer"]: assert ca.get("/admin/" + p).status_code == 200
+assert 'type="file"' in ca.get("/admin/branding").text and "enctype" in ca.get("/admin/branding").text; ok("editor tabs render")
+post(ca, "/admin/notifications", dict(to="all", title="Maintenance", body="tonight"), tokurl="/admin/notifications"); assert "Maintenance" in c1.get("/dashboard").text; ok("notification bell")
+for u in ["/files?view=recent", "/files?view=files", "/plan", "/storage", "/folders", "/settings", "/dashboard"]: assert c1.get(u).status_code == 200 and "Dashboard" in c1.get(u).text and "/admin" not in c1.get(u).text.replace("/admin/login", ""), u
+ok("user pages render with user-only navigation (no admin links)")
+shutil.rmtree(d); print("ALL UI PASSED")

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>NexoraDrive</RootNamespace>
+    <AssemblyName>NexoraDrive</AssemblyName>
+    <Version>1.0.0</Version>
+    <Product>NEXORA Drive for Desktop</Product>
+    <Company>NEXORA</Company>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NexoraDrive.UI\NexoraDrive.UI.csproj" />
+    <ProjectReference Include="..\NexoraDrive.Core\NexoraDrive.Core.csproj" />
+    <ProjectReference Include="..\NexoraDrive.Sync\NexoraDrive.Sync.csproj" />
+    <ProjectReference Include="..\NexoraDrive.CloudFiles\NexoraDrive.CloudFiles.csproj" />
+  </ItemGroup>
+</Project>

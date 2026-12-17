@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="container" style="max-width:560px;margin:60px auto">
+  <div class="card">
+    <div class="eyebrow">Shared via {{ S.site_name }}</div>
+    {% if file %}
+      <h2 style="margin-top:var(--s3)">{{ file.name }}</h2>
+      <p class="muted">{{ fmt(file.size) if fmt is defined else file.size }} · {{ file.ext or 'file' }}</p>
+      <div class="row" style="margin-top:var(--s5);gap:var(--s3)">
+        {% if share.allow_download %}
+        <a class="btn btn-primary" href="/s/{{ token }}?action=download">{{ ic('download') if ic is defined else '' }} Download</a>
+        {% endif %}
+        {% if share.allow_preview and file.ext in ('png','jpg','jpeg','gif','csv','pdf','txt','mp4','mp3') %}
+        <a class="btn btn-secondary" href="/s/{{ token }}?action=download&inline=1" target="_blank" rel="noopener noreferrer">Preview</a>
+        {% endif %}
+      </div>
+    {% elif folder %}
+      <h2 style="margin-top:var(--s3)">Folder: {{ folder.name }}</h2>
+      <p class="muted">This shared folder link is active. Contact the owner for file access details.</p>
+    {% else %}
+      <h2>Share unavailable</h2>
+    {% endif %}
+    {% if share.expires_at %}
+    <p class="muted" style="margin-top:var(--s4);font-size:13px">Expires {{ share.expires_at[:10] }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "pro_app.html" %}
+{% block body %}
+<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:var(--s4)">
+  <div>
+    <h2>Pro Tools</h2>
+    <p class="muted">Storage insights and organization helpers using real data from your drive.</p>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-bottom:var(--s5)">
+  <div class="card">
+    <b>Largest files</b>
+    <p class="muted" style="font-size:13px;margin-top:4px">Top files by size — useful for cleanup</p>
+    {% if largest %}
+    <div style="margin-top:var(--s4)">
+      {% for f in largest[:15] %}
+      <div class="row" style="padding:8px 0;border-bottom:1px solid var(--pro-border,rgba(255,255,255,.07))">
+        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.name }}</span>
+        <span class="muted" style="font-size:13px">{{ fmt(f.size) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted" style="margin-top:var(--s4)">No files yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <b>Possible duplicates</b>
+    <p class="muted" style="font-size:13px;margin-top:4px">Same name + same size (review before deleting)</p>
+    {% if dups %}
+    <div style="margin-top:var(--s4)">
+      {% for d in dups[:15] %}
+      <div class="row" style="padding:8px 0;border-bottom:1px solid var(--pro-border,rgba(255,255,255,.07))">
+        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ d.name }}</span>
+        <span class="muted" style="font-size:13px">{{ d.n }}× · {{ fmt(d.size) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:var(--s3)">No automatic deletion — review in My Files.</p>
+    {% else %}
+    <p class="muted" style="margin-top:var(--s4)">No name+size duplicates found.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <b>Storage by type</b>
+  {% if types %}
+  <div style="margin-top:var(--s4)">
+    {% for t in types %}
+    <div class="row" style="margin-bottom:8px;gap:var(--s3)">
+      <span class="muted" style="width:80px;font-size:13px">{{ t.ext or 'other' }}</span>
+      <div class="bar" style="flex:1"><i data-w="{{ ((t.s / (store.used or 1)) * 100)|int if store.used else 0 }}"></i></div>
+      <span class="muted" style="font-size:12px;min-width:90px;text-align:right">{{ t.n }} · {{ fmt(t.s) }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted" style="margin-top:var(--s4)">No data yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

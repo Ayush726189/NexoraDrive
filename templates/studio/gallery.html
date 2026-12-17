@@ -1,0 +1,29 @@
+{% extends 'app.html' %}
+{% block body %}
+<div class="workspace gallery">
+ <header class="welcome"><div><h1>Gallery</h1><div class="muted">{{ total }} item{{ '' if total==1 else 's' }} by upload date</div></div><button class="btn btn-primary" data-upload>{{ ic('upload') }}Upload media</button></header>
+ <form method="get" class="gallerybar">
+ <div>{% for k,label in [('all','All media'),('image','Photos'),('video','Videos')] %}
+ <button class="{{ 'chosen' if k==kind }}" type="submit" name="kind" value="{{ k }}">{{ label }}</button>{% endfor %}</div>
+ <noscript><button>Filter</button></noscript>
+ <label><input name="fav" type="checkbox" value="1" {{ 'checked' if fav }}> {{ ic('star') }} Starred</label>
+ <select name="month" class="input" aria-label="Month"><option value="">All months</option>{% for m in months %}<option value="{{ m.month }}" {{ 'selected' if month==m.month }}>{{ m.month }} ({{ m.n }})</option>{% endfor %}</select></form>
+ {% for day,files in groups.items() %}
+ <h3>{{ day }}</h3><div class="media-wall">
+ {% for f in files %}{% set kind=ftype(f.ext) %}
+ <article class="media-card">
+  <button data-preview data-id="{{ f.id }}" data-name="{{ f.name }}" data-ext="{{ f.ext }}" data-kind="{{ kind[1] }}" data-size="{{ fmt(f.size) }}" data-date="{{ day }}" aria-label="Preview {{ f.name }}">
+  {% if f.ext=='mp4' %}<video src="/file/{{ f.id }}/download?inline=1#t=0.2" muted playsinline preload="metadata"></video>{{ ic('play') }}
+  {% else %}<img alt="" loading="lazy" src="/studio/thumb/{{ f.id }}">{% endif %}
+  <span>{{ f.name }}</span></button>
+  <button class="icon-btn" data-info="{{ f.id }}" aria-label="Details for {{ f.name }}">{{ ic('more') }}</button>
+  <form method="post" action="/file/{{ f.id }}/fav"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="icon-btn" aria-label="Star {{ f.name }}" aria-pressed="{{ 'true' if f.fav else 'false' }}">{{ ic('star') }}</button></form>
+ </article>{% endfor %}
+ </div>
+ {% else %}
+ <div class="startbox"><span class="uploadmark">{{ ic('image') }}</span><h2>{{ 'No matching media' if fav or month or kind!='all' else 'Your photos and videos' }}</h2>
+ {% if fav or month or kind!='all' %}<p>Try all months or remove a filter.</p><a href="/gallery" class="btn btn-secondary">Clear filters</a>{% else %}<p>Upload a photo or MP4 video and it will appear here automatically.</p><button class="btn btn-primary" data-upload>Choose files</button>{% endif %}</div>
+ {% endfor %}
+ {% if pages>1 %}<div class="flexh pager">{% if page>1 %}<a class="btn btn-secondary" href="{{ pg_url(page-1) }}">Previous</a>{% endif %}Page {{ page }} of {{ pages }}{% if page<pages %}<a class="btn btn-secondary" href="{{ pg_url(page+1) }}">Next</a>{% endif %}</div>{% endif %}
+</div>{% endblock %}
+{% block dialogs %}{% include "_preview.html" %}{% endblock %}

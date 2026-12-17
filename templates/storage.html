@@ -1,0 +1,25 @@
+{% extends "pro_app.html" if user_is_pro else "app.html" %}{% block body %}<h2 style="margin-bottom:var(--s4)">Storage{% if can_analytics %} <span class="badge pro-badge">Pro analytics</span>{% endif %}</h2>
+<div class="grid g2"><div class="card"><div class="row" style="gap:var(--s5)"><div class="ring" data-p="{{ store.pct }}"><div>{{ store.pct }}%</div></div><div><div class="muted">Total</div><b>{{ fmt(user.quota) }}</b><div class="muted" style="margin-top:var(--s2)">Used</div><b>{{ fmt(store.used) }}</b><div class="muted" style="margin-top:var(--s2)">Available</div><b>{{ fmt(store.free) }}</b>
+{% if user.quota_source %}<div class="muted" style="margin-top:var(--s2);font-size:13px">Quota source: {{ user.quota_source }}</div>{% endif %}
+</div></div>
+{% if store.pct>=80 %}<p style="margin-top:var(--s4);color:#f5b301">{{ 'Your storage is full. Delete files or upgrade to continue uploading.' if store.pct>=100 else 'You have used over 80% of your storage.' }}</p>{% endif %}
+{% if not pro %}<a class="btn btn-primary btn-sm" style="margin-top:var(--s3)" href="/pay">Get 100 GB with Pro</a>{% endif %}
+</div>
+<div class="card"><h3>By file type</h3>{% for k,l,i in cats %}<div style="margin-top:var(--s3)"><div class="row">{{ ic(i) }}<span>{{ l }}</span><span class="sp"></span><span class="muted">{{ fmt(k.s) }} · {{ k.n }}</span></div><div class="bar" style="margin-top:var(--s1)"><i data-w="{{ (k.s*100//total) if total else 0 }}"></i></div></div>{% else %}<p class="muted">No files yet.</p>{% endfor %}</div></div>
+
+{% if can_analytics and daily %}
+<div class="card" style="margin-top:var(--s5)"><h3>Usage over time</h3>
+<div class="row" style="gap:4px;align-items:flex-end;height:140px;overflow-x:auto;margin-top:var(--s3)">{% set mx = daily|map(attribute=1)|max or 1 %}{% for d in daily %}<div style="flex:1;min-width:14px;text-align:center" title="{{ d[0] }}: {{ fmt(d[1]) }}"><div style="background:linear-gradient(180deg,var(--primary),var(--secondary));border-radius:3px 3px 0 0;height:{{ (d[1]*100//mx) if mx else 0 }}%;min-height:3px;margin:0 auto;width:80%"></div></div>{% endfor %}</div>
+<p class="muted" style="margin-top:var(--s2);font-size:13px">Daily snapshots of total used storage (real database values).</p></div>
+{% endif %}
+
+<div class="grid g2" style="margin-top:var(--s5)"><div class="card"><h3>Largest files</h3>{% for f in big %}<div class="row" style="padding:var(--s2) 0;border-bottom:1px solid var(--line)">{{ ic(ftype(f.ext)[0]) }}<span>{{ f.name }}</span><span class="sp"></span><span class="muted">{{ fmt(f.size) }}</span></div>{% else %}<div class="empty"><p>No files yet.</p></div>{% endfor %}</div>
+<div class="card"><h3>Recycle Bin</h3><p class="muted">{{ fmt(trash) }} in the bin still counts toward your quota until it is emptied.</p><form method="post" action="/trash/empty" data-confirm="Permanently delete everything in the Recycle Bin?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn btn-danger" style="margin-top:var(--s3)" {{ 'disabled' if not trash }}>{{ ic('trash') }}Empty Recycle Bin</button></form></div></div>
+
+{% if can_analytics and top_accessed %}
+<div class="card" style="margin-top:var(--s5)"><h3>Recently accessed / modified</h3>
+{% for f in top_accessed %}<div class="row" style="padding:var(--s2) 0;border-bottom:1px solid var(--line)">{{ ic(ftype(f.ext)[0]) }}<span>{{ f.name }}</span><span class="sp"></span><span class="muted">{{ (f.modified or f.created)[:16] }}</span></div>{% endfor %}</div>
+{% elif not pro %}
+<div class="card" style="margin-top:var(--s5)"><h3>Pro analytics</h3><p class="muted">Upgrade to Pro for storage growth charts, longer history, file-type breakdowns and more detailed usage insights — all from real account data.</p><a class="btn btn-primary" style="margin-top:var(--s3)" href="/pay">Upgrade to Pro</a></div>
+{% endif %}
+{% endblock %}

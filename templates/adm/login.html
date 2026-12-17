@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin Login · NEXORA</title>
+<script src="/static/app.js" defer></script>
+<style>
+:root{--bg:#030712;--pn:#0a1024;--bd:rgba(255,255,255,.1);--ac:#3b82f6;--fg:#f0f4ff;--mu:#8b9ac7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;color:var(--fg);font:15px/1.5 system-ui,"Segoe UI",sans-serif;
+  background:var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%,rgba(59,130,246,.22),transparent 55%),
+    radial-gradient(ellipse 50% 40% at 100% 100%,rgba(168,85,247,.1),transparent 50%)}
+.card{width:min(400px,92vw);background:linear-gradient(165deg,rgba(15,24,51,.95),var(--pn));border:1px solid var(--bd);
+  border-radius:20px;padding:36px 32px;box-shadow:0 24px 64px rgba(0,0,0,.45),0 0 60px rgba(59,130,246,.08)}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-weight:800;letter-spacing:.12em;font-size:12px;text-transform:uppercase;color:var(--ac)}
+.brand::before{content:"";width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#a855f7);box-shadow:0 0 12px #3b82f6}
+h1{margin:0 0 6px;font-size:24px;font-weight:750;letter-spacing:-.02em}
+.sub{color:var(--mu);font-size:14px;margin-bottom:24px}
+label{display:block;font-size:12px;color:var(--mu);font-weight:500;margin-bottom:6px}
+input{width:100%;height:44px;padding:0 14px;margin-bottom:16px;background:#060d27;color:var(--fg);border:1px solid var(--bd);border-radius:12px;font:inherit;transition:border-color .15s,box-shadow .15s}
+input:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px rgba(59,130,246,.22)}
+button{width:100%;height:48px;border:0;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;font:600 15px system-ui;cursor:pointer;
+  box-shadow:0 8px 24px rgba(59,130,246,.35);transition:filter .15s,transform .15s}
+button:hover{filter:brightness(1.08)}
+button:active{transform:scale(.98)}
+.toast{background:linear-gradient(135deg,#3b1220,#4a1528);border:1px solid #ef4444;color:#fecaca;padding:12px 14px;border-radius:12px;margin-bottom:16px;font-size:13px}
+</style>
+<link rel="stylesheet" href="/static/admin.css?v=2"><link rel="icon" href="/static/mark.svg"></head>
+<body class="console-login">
+<form class="card" method="post" autocomplete="on">
+  <div class="brand"><img src="/static/mark.svg" width="36" alt=""> {{ S.site_name }}</div>
+  <h1>Admin sign in</h1>
+  <p class="sub">Sign in to manage users, storage, payments and the website.</p>
+  {% for m in get_flashed_messages() %}<div class="toast" role="alert">{{ m }}</div>{% endfor %}
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="ident">Username or email</label>
+  <input id="ident" name="ident" required autofocus autocomplete="username">
+  <label for="password">Password</label>
+  <input id="password" type="password" name="password" required autocomplete="current-password">
+  <button type="submit">Sign in</button>
+</form>
+</body>
+</html>

@@ -1,0 +1,1 @@
+<h2 class="reveal">{{ s.title }}</h2><div class="grid g3" style="margin-top:var(--s6);text-align:left">{% for f in cards(s.body) %}<div class="card reveal" style="--i:{{ loop.index0 }}"><p>“{{ f.desc }}”</p><div style="margin-top:var(--s3)"><b>{{ f.title }}</b></div></div>{% endfor %}</div>

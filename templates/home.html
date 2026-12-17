@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+{% set placement = 'announcement_bar' %}{% include "sec/ads.html" %}
+{% for s in layout %}
+  {% if s.visible and (s.type != 'install' or S.pwa_enabled == '1') %}
+    {% set bgs = 'background:var(--surface);' if s.bg == 'surface' else ('background:' + s.bg + ';' if s.bg else '') %}
+    {% if s.type == 'hero' %}
+      {% include "sec/hero.html" %}
+      {% set placement = 'below_hero' %}{% include "sec/ads.html" %}
+    {% else %}
+      <section class="s area-{{ s.type }}" id="{{ s.id }}" data-sid="{{ s.id }}"
+        style="{{ bgs }}{% if s.pad is not none %}padding:{{ s.pad }}px 0;{% endif %}{% if s.align == 'center' %}text-align:center;{% endif %}">
+        <div class="container{{ ' center' if s.align == 'center' }}">
+          {% include "sec/" ~ s.type ~ ".html" %}
+        </div>
+      </section>
+      {% if s.type == 'features' %}{% set placement = 'features' %}{% include "sec/ads.html" %}{% endif %}
+      {% if s.type == 'features' %}{% include 'studio/explore.html' %}{% endif %}
+      {% if s.type == 'pricing' %}{% set placement = 'pricing' %}{% include "sec/ads.html" %}{% endif %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+{% set placement = 'featured' %}{% include "sec/ads.html" %}
+
+<section class="final-cta"><div class="container">
+<h2>Make room for what matters.</h2>
+<div class="row"><a class="btn btn-primary btn-lg" href="{{ '/dashboard' if user else S.cta_free_url if S.registration_open=='1' else '/login' }}">{{ 'Open drive' if user else S.cta_free if S.registration_open=='1' else 'Log in' }} {{ ic('arrow') }}</a>
+{% if 'pricing' in (layout|selectattr("visible")|map(attribute="id")|list) or S.cta_pro_url!='#pricing' %}<a class="btn btn-secondary btn-lg" href="{{ S.cta_pro_url or '#pricing' }}">{{ S.cta_pro }}</a>{% endif %}</div>
+</div></section>{% set placement = 'footer' %}{% include "sec/ads.html" %}{% endblock %}

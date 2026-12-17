@@ -1,0 +1,36 @@
+{% extends 'app.html' %}
+{% block body %}
+{% macro fields(c=none) %}
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if c %}<input type="hidden" name="cid" value="{{ c.id }}">{% endif %}
+  <label>Collection name<input name="name" class="input" maxlength="60" value="{{ c.name if c else '' }}" required placeholder="E.g. Client projects"></label>
+  <fieldset><legend>Color</legend><div class="swatches">{% for name,hex in palette.items() %}
+    <label title="{{ name }}"><input type="radio" name="color" value="{{ hex }}" aria-label="{{ name }}" {{ 'checked' if (not c and loop.first) or (c and c.color==hex) }}><span style="--dot:{{ hex }}"></span></label>
+  {% endfor %}</div></fieldset>
+  <button class="btn btn-primary" type="submit">{{ 'Save changes' if c else 'Create collection' }}</button>
+{% endmacro %}
+<div class="workspace setpage">
+<header class="welcome"><div><h1>Collections</h1><p class="muted">Group files from different folders without using extra file storage.</p></div>
+<button class="btn btn-primary" data-open="#set-create">{{ ic('plus') }}New collection</button></header>
+{% if sets %}<div class="setgrid">
+{% for c in sets %}
+<section class="card setcard" style="--tone:{{ c.color }}">
+  <a class="setcover" href="/files?view=files&collection={{ c.id }}" aria-label="Open {{ c.name }}">{% if c.cover %}<img src="/studio/thumb/{{ c.cover }}" alt="" loading="lazy">{% else %}<span>{{ ic('layers') }}</span>{% endif %}</a>
+  <div class="flexh"><a href="/files?view=files&collection={{ c.id }}"><h3><span class="set-dot"></span>{{ c.name }}</h3><small>{{ c.n }} file{{ '' if c.n==1 else 's' }} · {{ fmt(c.bytes) }}</small></a>
+    <button class="icon-btn" data-open="#edit-{{ c.id }}" aria-label="Edit {{ c.name }}">{{ ic('edit') }}</button>
+  </div>
+  <dialog class="sheet" id="edit-{{ c.id }}"><header class="flexh"><h3>Edit collection</h3><button class="icon-btn" data-close aria-label="Close">{{ ic('x') }}</button></header>
+    <form method="post">{{ fields(c) }}</form>
+    <form method="post" data-confirm="Remove this collection? All files stay in My Drive."><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="remove"><input type="hidden" name="cid" value="{{ c.id }}"><button class="danger-text">Remove collection</button></form>
+  </dialog>
+</section>{% endfor %}</div>
+{% else %}
+<div class="startbox"><div class="setart"><i>{{ ic('image') }}</i><i>{{ ic('file') }}</i><i>{{ ic('music') }}</i></div>
+<h2>Keep a project together</h2><p>Make a collection, select items in My Files and choose Collect. One file can appear in several collections.</p>
+<button class="btn btn-primary" data-open="#set-create">{{ ic('layers') }}Create your first collection</button></div>
+{% endif %}
+<dialog class="sheet" id="set-create">
+<header class="flexh"><h3>New collection</h3><button class="icon-btn" data-close aria-label="Close">{{ ic('x') }}</button></header>
+<form method="post">{{ fields() }}</form></dialog>
+</div>
+{% endblock %}

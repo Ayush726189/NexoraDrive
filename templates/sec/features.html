@@ -1,0 +1,6 @@
+<h2 class="sr">{{ s.title or S.title_features }}</h2>
+<div class="feature-strip">
+{% for f in cards(s.body or S.features, 'layers') %}
+<div><span>{{ ic(f.icon,'ic-lg') }}</span><div><h3>{{ f.title }}</h3><p>{{ f.desc }}</p></div></div>
+{% endfor %}
+</div>

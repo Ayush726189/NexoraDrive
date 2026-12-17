@@ -1,0 +1,58 @@
+{% extends "pro_app.html" %}
+{% block body %}
+<div class="row" style="margin-bottom:var(--s4);flex-wrap:wrap;gap:12px">
+  <div>
+    <h2 style="margin:0">Live Transfer &amp; Speed Monitor</h2>
+    <p class="muted" style="margin:6px 0 0">Real measurements from your browser and this NEXORA server. Speeds are never simulated.</p>
+  </div>
+  <span class="sp"></span>
+  <span class="badge pro-badge">PRO</span>
+  <button type="button" class="btn btn-secondary" id="nx-speedtest">Test my connection</button>
+</div>
+
+<div class="grid g4" id="nx-speed-cards" style="margin-bottom:var(--s4)">
+  {% for id, label in [
+    ('cur-up','Current upload'),('cur-down','Current download'),
+    ('avg-up','Average upload'),('avg-down','Average download'),
+    ('peak-up','Peak upload'),('peak-down','Peak download'),
+    ('tot-up','Session uploaded'),('tot-down','Session downloaded'),
+    ('act','Active transfers'),('lat','API latency')
+  ] %}
+  <div class="card stat-pro">
+    <div class="muted" style="font-size:12px">{{ label }}</div>
+    <div class="k" id="nx-{{ id }}">—</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid g2" style="margin-bottom:var(--s4);grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))">
+  <div class="card">
+    <div class="row"><b>Upload speed (60s)</b><span class="sp"></span><span class="muted" id="nx-up-live">idle</span></div>
+    <canvas id="nx-graph-up" width="600" height="140" style="width:100%;height:140px;margin-top:10px"></canvas>
+  </div>
+  <div class="card">
+    <div class="row"><b>Download speed (60s)</b><span class="sp"></span><span class="muted" id="nx-down-live">idle</span></div>
+    <canvas id="nx-graph-down" width="600" height="140" style="width:100%;height:140px;margin-top:10px"></canvas>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:var(--s4)">
+  <div class="row"><b>Active transfers</b><span class="sp"></span><span class="muted" id="nx-xfer-meta">—</span></div>
+  <div id="nx-transfers" style="margin-top:var(--s3)"><p class="muted">No active server-side upload sessions.</p></div>
+</div>
+
+<div class="card">
+  <b>Server performance</b>
+  <p class="muted" style="margin:8px 0 0;font-size:13px" id="nx-server-note">Loading…</p>
+  <div class="grid g3" style="margin-top:var(--s3)" id="nx-server-metrics"></div>
+</div>
+
+<p class="muted" style="margin-top:var(--s4);font-size:12px">
+  <b>How to read this:</b> <i>Client</i> speeds come from browser transfer progress events.
+  <i>Server</i> speeds come from bytes this NEXORA process actually received or sent.
+  Differences are normal (buffering, congestion, parallel connections). Units are <b>bytes per second</b> (B/s, KB/s, MB/s), not bits.
+  The connection test measures the path between your device and this NEXORA host only.
+</p>
+
+<script src="/static/monitor.js" defer></script>
+{% endblock %}

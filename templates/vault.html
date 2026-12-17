@@ -1,0 +1,73 @@
+{% extends "pro_app.html" %}
+{% block body %}
+<div class="row" style="margin-bottom:var(--s4)">
+  <div>
+    <h2 style="margin:0">Secure Vault</h2>
+    <p class="muted" style="margin:6px 0 0">PIN-protected private space. Access is verified on the server and auto-locks after {{ idle_minutes }} minutes of inactivity.</p>
+  </div>
+  <span class="sp"></span>
+  <span class="badge pro-badge">PRO</span>
+</div>
+
+{% if not vault %}
+<div class="card" style="max-width:480px">
+  <h3>Create your Secure Vault</h3>
+  <p class="muted">Choose a strong PIN. It is hashed and never stored in plain text. Support cannot recover it.</p>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="create">
+    <label class="f">PIN (4–64 characters)<input class="input" type="password" name="pin" required minlength="4" maxlength="64" autocomplete="new-password"></label>
+    <button class="btn btn-primary" style="margin-top:var(--s4)">Create Vault</button>
+  </form>
+</div>
+{% elif not unlocked %}
+<div class="card" style="max-width:480px">
+  <h3>Vault locked</h3>
+  <p class="muted">Enter your PIN to unlock for this session.</p>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="unlock">
+    <label class="f">PIN<input class="input" type="password" name="pin" required autocomplete="current-password"></label>
+    <button class="btn btn-primary" style="margin-top:var(--s4)">Unlock</button>
+  </form>
+  <details style="margin-top:var(--s5)"><summary class="muted">Change PIN</summary>
+    <form method="post" style="margin-top:12px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="change_pin">
+      <label class="f">Current PIN<input class="input" type="password" name="old_pin" required></label>
+      <label class="f">New PIN<input class="input" type="password" name="new_pin" required minlength="4" maxlength="64"></label>
+      <button class="btn btn-secondary" style="margin-top:10px">Update PIN</button>
+    </form>
+  </details>
+</div>
+{% else %}
+<div class="row" style="margin-bottom:var(--s4);gap:10px;flex-wrap:wrap">
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="lock">
+    <button class="btn btn-secondary">Lock vault now</button>
+  </form>
+  <a class="btn btn-primary" href="/files?folder={{ vault.id }}">Open in Drive</a>
+  <span class="pill" style="background:#14532d">Unlocked · auto-lock {{ idle_minutes }}m</span>
+</div>
+<div class="grid g2">
+  <div class="card">
+    <h3>Folders in vault</h3>
+    {% if folders %}
+    <ul style="list-style:none;padding:0;margin:var(--s3) 0 0">
+      {% for d in folders %}
+      <li style="padding:8px 0;border-bottom:1px solid var(--bd,rgba(255,255,255,.08))">
+        <a href="/files?folder={{ d.id }}"><b>{{ d.name }}</b></a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">No subfolders yet.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h3>Files in vault</h3>
+    {% if files %}
+    <ul style="list-style:none;padding:0;margin:var(--s3) 0 0">
+      {% for f in files %}
+      <li style="padding:8px 0;border-bottom:1px solid var(--bd,rgba(255,255,255,.08));display:flex;gap:10px;justify-content:space-between">
+        <span>{{ f.name }}</span>
+        <span class="muted">{{ fmt(f.size) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">No files in the vault root. Move files into this folder from Drive.</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

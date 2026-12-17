@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>NexoraDrive.CloudFiles</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NexoraDrive.Core\NexoraDrive.Core.csproj" />
+    <ProjectReference Include="..\NexoraDrive.Sync\NexoraDrive.Sync.csproj" />
+  </ItemGroup>
+</Project>
